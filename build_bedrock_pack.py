@@ -1,4 +1,4 @@
-"""Build DreamLandMC_Bedrock.mcpack from bedrock/ source directory.
+"""Build DreamLandMC_Bedrock_DEV.mcpack from bedrock/ source directory.
 
 Run from the repository root:
     python build_bedrock_pack.py
@@ -8,7 +8,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "bedrock"
-OUT = ROOT / "DreamLandMC_Bedrock.mcpack"
+OUT = ROOT / "DreamLandMC_Bedrock_DEV.mcpack"
 
 
 def main() -> None:
