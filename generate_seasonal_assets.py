@@ -13,14 +13,28 @@ ROOT = Path(__file__).resolve().parent
 BED = ROOT / "bedrock"
 JAVA = ROOT / "assets"
 
-# Icy palette
-DARK = (27, 58, 99, 255)
-MID = (47, 109, 168, 255)
-BLUE = (79, 168, 224, 255)
-LIGHT = (159, 227, 255, 255)
-WHITE = (234, 255, 255, 255)
-STEEL = (190, 208, 226, 255)
-GEM = (127, 224, 255, 255)
+# Vanilla armor layer layout templates (BetterModel ships the vanilla diamond sheets)
+TEMPLATE_DIR = ROOT.parents[1] / "plugins" / "BetterModel" / "armors" / "armors" / "diamond"
+
+# ---------------------------------------------------------------------------
+# Palette
+# ---------------------------------------------------------------------------
+OUT = (11, 28, 54, 255)
+D = (22, 52, 96, 255)
+M = (36, 86, 144, 255)
+B = (58, 130, 196, 255)
+L = (116, 196, 238, 255)
+H = (188, 238, 252, 255)
+W = (246, 254, 255, 255)
+STEEL = (182, 202, 220, 255)
+STEEL_D = (104, 126, 152, 255)
+GEM = (127, 226, 255, 255)
+
+FROST_RAMP = [
+    (18, 46, 88), (26, 62, 112), (35, 84, 146), (46, 110, 178),
+    (60, 138, 205), (82, 168, 226), (112, 198, 240), (156, 224, 250),
+    (202, 243, 255), (240, 253, 255),
+]
 
 
 def ensure(p: Path):
@@ -32,37 +46,109 @@ def save(img: Image.Image, path: Path):
     img.save(path)
 
 
-def armor_layer(seed: int) -> Image.Image:
-    """64x32 frost-themed armor layer sheet (fills the whole canvas)."""
-    rnd = random.Random(seed)
-    img = Image.new("RGBA", (64, 32), MID)
-    px = img.load()
-    for y in range(32):
-        for x in range(64):
-            # vertical frost gradient with icy noise
-            t = y / 31.0
-            base = tuple(int(MID[i] * (1 - t) + BLUE[i] * t) for i in range(3))
-            n = rnd.random()
-            if n > 0.93:
-                c = LIGHT
-            elif n > 0.80:
-                c = tuple(int(base[i] * 0.8 + DARK[i] * 0.2) for i in range(3))
-            else:
-                c = base
-            px[x, y] = (c[0], c[1], c[2], 255)
-    d = ImageDraw.Draw(img)
-    # frost chevrons / snow runes
-    for y in range(1, 32, 4):
-        for x in range(1, 64, 4):
-            if (x + y) % 8 == 1:
-                d.point((x, y), fill=WHITE)
-            elif (x + y) % 8 == 5:
-                d.point((x, y), fill=LIGHT)
-    for _ in range(28):
-        x = rnd.randrange(1, 62)
-        y = rnd.randrange(1, 30)
-        d.line((x, y, x + 1, y), fill=WHITE)
-    return img
+def save_json(path: Path, data):
+    ensure(path)
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
+# Worn armor layer sheets (64x32 vanilla humanoid layout)
+# ---------------------------------------------------------------------------
+
+def armor_layer(seed: int, template_name: str) -> Image.Image:
+    """Frost-themed armor layer: recolour the vanilla armor UV layout with the
+    ice ramp, then stamp frost emblems on helmet/chest regions."""
+    template = TEMPLATE_DIR / template_name
+    if not template.is_file():
+        # fallback: flat sheet if templates are unavailable
+        rnd = random.Random(seed)
+        img = Image.new("RGBA", (64, 32), M)
+        px = img.load()
+        for y in range(32):
+            for x in range(64):
+                n = rnd.random()
+                c = L if n > 0.93 else (D if n > 0.80 else B)
+                px[x, y] = c
+        return img
+
+    src = Image.open(template).convert("RGBA")
+    w, h = src.size
+    sp = src.load()
+    opaque = []
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = sp[x, y]
+            if a > 0:
+                opaque.append((0.299 * r + 0.587 * g + 0.114 * b, x, y))
+    lums = sorted({round(l, 1) for l, _, _ in opaque})
+    lo, hi = lums[0], lums[-1]
+
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    op = out.load()
+    mask = Image.new("L", (w, h), 0)
+    mp = mask.load()
+    for l, x, y in opaque:
+        t = (l - lo) / (hi - lo) if hi > lo else 0.0
+        idx = min(len(FROST_RAMP) - 1, int(round(t * (len(FROST_RAMP) - 1))))
+        r, g, b = FROST_RAMP[idx]
+        # rim light where a pixel sits under a transparent edge
+        if y > 0 and sp[x, y - 1][3] == 0:
+            r, g, b = FROST_RAMP[min(len(FROST_RAMP) - 1, idx + 2)]
+        # frost sparkles
+        if t > 0.62 and ((x * 7 + y * 13 + seed) % 17 == 0):
+            r, g, b = (255, 255, 255)
+        elif t > 0.45 and ((x * 5 + y * 11 + seed) % 29 == 0):
+            r, g, b = FROST_RAMP[8]
+        op[x, y] = (r, g, b, 255)
+        mp[x, y] = 255
+
+    def paint(x, y, col):
+        if 0 <= x < w and 0 <= y < h and mp[x, y]:
+            op[x, y] = col
+
+    def stamp_star(cx, cy, r):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+            for k in range(1, r + 1):
+                if dx and dy and k > max(1, r - 1):
+                    continue
+                paint(cx + dx * k, cy + dy * k, FROST_RAMP[9])
+        paint(cx, cy, FROST_RAMP[8])
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            paint(cx + dx, cy + dy, FROST_RAMP[7])
+
+    if template_name == "armor.png":
+        # Helmet top (x8..15, y0..7): frost star
+        stamp_star(11, 3, 2)
+        # Helmet front (x8..15, y8..15): brow trim + gem
+        for x in range(8, 16):
+            paint(x, 11, FROST_RAMP[8])
+            paint(x, 12, FROST_RAMP[7])
+        paint(11, 13, FROST_RAMP[9]); paint(12, 13, FROST_RAMP[9])
+        # Chestplate front (x20..27, y20..31): snowflake emblem
+        stamp_star(23, 23, 2)
+        stamp_star(23, 24, 1)
+        # Chestplate back (x32..39, y20..31): vertical rune
+        for y in range(22, 29):
+            paint(35, y, FROST_RAMP[8] if y % 2 == 0 else FROST_RAMP[6])
+        # Boots trim (leg front/back lower rows x0..15, y20..31)
+        for x in list(range(0, 4)) + list(range(8, 12)):
+            paint(x, 29, FROST_RAMP[8])
+            paint(x, 30, FROST_RAMP[7])
+    else:
+        # Leggings: frost stars on leg fronts (x4..7 / x20..23) and cuffs
+        for cx in (5, 21):
+            stamp_star(cx, 23, 2)
+        for x in list(range(0, 16)):
+            paint(x, 30, FROST_RAMP[8])
+    return out
+
+
+# ---------------------------------------------------------------------------
+# Atlases and snowflake icon helpers
+# ---------------------------------------------------------------------------
+
+def armor_layer_icon_helpers():
+    pass
 
 
 def mjolnir_atlas():
@@ -80,44 +166,80 @@ def mjolnir_atlas():
 
 
 def sword_atlas():
-    atlas = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-    # blade tile (0,0): icy gradient with bright edge
-    blade = Image.new("RGBA", (16, 16), BLUE)
+    """64x64 atlas (32x32 tiles): blade (0,0), guard (32,0), grip (0,32), gem (32,32)."""
+    atlas = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+
+    # --- blade tile: icy gradient, bevel edges, bright fuller, frost runes
+    blade = Image.new("RGBA", (32, 32), B)
     d = ImageDraw.Draw(blade)
-    for y in range(16):
-        c = tuple(int(LIGHT[i] * (y / 15) + WHITE[i] * (1 - y / 15)) for i in range(3))
-        d.line((0, y, 15, y), fill=(c[0], c[1], c[2], 255))
-    d.line((3, 0, 3, 15), fill=(255, 255, 255, 255))
-    d.line((11, 0, 11, 15), fill=LIGHT)
+    for y in range(32):
+        t = y / 31.0
+        c = tuple(int(W[i] * (1 - t) + L[i] * t) for i in range(3))
+        d.line((0, y, 31, y), fill=(c[0], c[1], c[2], 255))
+    d.line((0, 0, 0, 31), fill=OUT)
+    d.line((31, 0, 31, 31), fill=D)
+    d.line((2, 0, 2, 31), fill=(255, 255, 255, 255))
+    d.line((29, 0, 29, 31), fill=B)
+    d.rectangle((13, 0, 18, 31), fill=H)
+    d.line((15, 0, 15, 31), fill=(255, 255, 255, 255))
+    d.line((16, 0, 16, 31), fill=GEM)
+    for y in (5, 11, 17, 23, 29):
+        d.point((10, y), fill=W); d.point((21, y + 2), fill=W)
+        d.point((9, y + 1), fill=L); d.point((22, y + 3), fill=L)
     atlas.paste(blade, (0, 0))
-    # guard tile (16,0)
-    guard = Image.new("RGBA", (16, 16), STEEL)
+
+    # --- guard tile: steel gradient, rivets, engraving
+    guard = Image.new("RGBA", (32, 32), STEEL)
     d = ImageDraw.Draw(guard)
-    d.rectangle((0, 0, 15, 2), fill=WHITE)
-    d.rectangle((0, 12, 15, 15), fill=DARK)
-    d.line((0, 7, 15, 7), fill=LIGHT)
-    atlas.paste(guard, (16, 0))
-    # grip tile (0,16)
-    grip = Image.new("RGBA", (16, 16), DARK)
+    for y in range(32):
+        t = y / 31.0
+        c = tuple(int(W[i] * (1 - t) + STEEL[i] * t) for i in range(3))
+        d.line((0, y, 31, y), fill=(c[0], c[1], c[2], 255))
+    d.rectangle((0, 0, 31, 2), fill=(255, 255, 255, 255))
+    d.rectangle((0, 27, 31, 31), fill=D)
+    d.line((0, 15, 31, 15), fill=L)
+    d.line((0, 16, 31, 16), fill=GEM)
+    for x in (3, 28):
+        d.rectangle((x - 1, 6, x + 1, 8), fill=STEEL_D)
+        d.point((x - 1, 6), fill=W)
+    for x in range(8, 24, 3):
+        d.line((x, 21, x + 1, 21), fill=STEEL_D)
+    atlas.paste(guard, (32, 0))
+
+    # --- grip tile: dark leather wrap with bands and stitching
+    grip = Image.new("RGBA", (32, 32), D)
     d = ImageDraw.Draw(grip)
-    for y in range(0, 16, 4):
-        d.line((0, y, 15, y + 2), fill=MID)
-    d.line((0, 0, 0, 15), fill=(10, 24, 44, 255))
-    atlas.paste(grip, (0, 16))
-    # gem tile (16,16)
-    gem = Image.new("RGBA", (16, 16), GEM)
+    for y in range(0, 32, 6):
+        d.line((0, y, 31, y + 4), fill=M)
+        d.line((0, y + 1, 31, y + 5), fill=(13, 34, 66, 255))
+    for x in range(0, 32, 4):
+        d.point((x, 3), fill=L); d.point((x + 2, 9), fill=L)
+    d.line((3, 0, 3, 31), fill=L)
+    d.line((28, 0, 28, 31), fill=OUT)
+    atlas.paste(grip, (0, 32))
+
+    # --- gem tile: faceted ice crystal
+    gem = Image.new("RGBA", (32, 32), M)
     d = ImageDraw.Draw(gem)
-    d.polygon([(8, 1), (14, 8), (8, 15), (2, 8)], fill=GEM, outline=WHITE)
-    d.polygon([(8, 4), (11, 8), (8, 12), (5, 8)], fill=WHITE)
-    atlas.paste(gem, (16, 16))
+    d.polygon([(16, 1), (28, 16), (16, 31), (4, 16)], fill=GEM, outline=OUT)
+    d.polygon([(16, 4), (24, 16), (16, 28), (8, 16)], fill=L)
+    d.polygon([(16, 7), (21, 16), (16, 25), (11, 16)], fill=H)
+    d.polygon([(16, 10), (18, 16), (16, 22), (14, 16)], fill=(255, 255, 255, 255))
+    d.line((16, 1, 16, 31), fill=W)
+    d.line((4, 16, 28, 16), fill=W)
+    atlas.paste(gem, (32, 32))
+
     save(atlas, BED / "textures" / "items" / "frostbound_sword_atlas.png")
-    # also save individual textures for the Java 3D model
     out = JAVA / "dreamland" / "textures" / "item"
     save(blade, out / "frostbound_blade.png")
     save(guard, out / "frostbound_guard.png")
     save(grip, out / "frostbound_grip.png")
     save(gem, out / "frostbound_gem.png")
 
+
+# ---------------------------------------------------------------------------
+# Geometry
+# ---------------------------------------------------------------------------
 
 def face_uv(tile_xy, size=16):
     u, v = tile_xy
@@ -128,8 +250,8 @@ def cube(origin, size, faces):
     return {"origin": origin, "size": size, "uv": faces}
 
 
-def all_faces(tile_xy):
-    f = face_uv(tile_xy)
+def all_faces(tile_xy, size=16):
+    f = face_uv(tile_xy, size)
     return {k: dict(f) for k in ("north", "south", "east", "west", "up", "down")}
 
 
@@ -177,21 +299,42 @@ def write_mjolnir_geo():
     save_json(BED / "models" / "entity" / "mjolnir.geo.json", geo)
 
 
+# Aurora Edge cubes: (origin, size, tile) in Bedrock space; tiles are 32x32 in a 64x64 atlas
+SWORD_TILES = {"blade": (0, 0), "guard": (32, 0), "grip": (0, 32), "gem": (32, 32)}
+SWORD_CUBES = [
+    # blade core + tapered tip
+    ([-0.8, 7.0, -0.35], [1.6, 10.8, 0.7], "blade"),
+    ([-0.5, 17.8, -0.25], [1.0, 1.6, 0.5], "blade"),
+    # serrated ice shards
+    ([-1.9, 9.0, -0.25], [1.1, 0.9, 0.5], "blade"),
+    ([-1.9, 12.0, -0.25], [1.1, 0.9, 0.5], "blade"),
+    ([-1.7, 15.0, -0.25], [0.9, 0.8, 0.5], "blade"),
+    ([0.8, 9.0, -0.25], [1.1, 0.9, 0.5], "blade"),
+    ([0.8, 12.0, -0.25], [1.1, 0.9, 0.5], "blade"),
+    ([0.8, 15.0, -0.25], [0.9, 0.8, 0.5], "blade"),
+    # glowing crystal fuller
+    ([-0.25, 7.6, -0.45], [0.5, 9.4, 0.9], "gem"),
+    # crossguard: center, swept wings, wing gems
+    ([-2.6, 5.2, -0.8], [5.2, 1.4, 1.6], "guard"),
+    ([-5.4, 5.7, -0.6], [2.8, 1.0, 1.2], "guard"),
+    ([2.6, 5.7, -0.6], [2.8, 1.0, 1.2], "guard"),
+    ([-5.7, 6.1, -0.45], [0.9, 1.6, 0.9], "gem"),
+    ([4.8, 6.1, -0.45], [0.9, 1.6, 0.9], "gem"),
+    # wrapped grip segments
+    ([-0.75, 3.4, -0.75], [1.5, 1.8, 1.5], "grip"),
+    ([-0.8, 1.8, -0.8], [1.6, 1.6, 1.6], "grip"),
+    ([-0.7, 0.6, -0.7], [1.4, 1.2, 1.4], "grip"),
+    # pommel crystal + spike
+    ([-1.6, -1.8, -1.6], [3.2, 2.4, 3.2], "gem"),
+    ([-0.7, -3.2, -0.7], [1.4, 1.4, 1.4], "gem"),
+]
+
+
 def write_sword_geo():
-    cubes = [
-        cube([-1, 5.5, -0.5], [2, 10.5, 1], all_faces((0, 0))),
-        cube([-4, 4, -1], [8, 1.5, 2], all_faces((16, 0))),
-        cube([-0.75, 0, -0.75], [1.5, 4, 1.5], all_faces((0, 16))),
-        cube([-1.5, -1.5, -1.5], [3, 1.5, 3], all_faces((16, 16))),
-    ]
-    geo = bedrock_geo("geometry.dreamland.frostbound_sword", 32, 32,
+    cubes = [cube(list(o), list(s), all_faces(SWORD_TILES[tile], 32)) for o, s, tile in SWORD_CUBES]
+    geo = bedrock_geo("geometry.dreamland.frostbound_sword", 64, 64,
                       "frostbound_sword", cubes)
     save_json(BED / "models" / "entity" / "frostbound_sword.geo.json", geo)
-
-
-def save_json(path: Path, data):
-    ensure(path)
-    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
 def item_attachable(identifier, geo_id, texture, anim_prefix):
@@ -293,73 +436,155 @@ def write_armor_attachables():
 
 
 # ---------------------------------------------------------------------------
-# Icons (16x16 pixel art upscaled to 32x32)
+# Icons (32x32 pixel art)
 # ---------------------------------------------------------------------------
 
-def icon_base():
-    return Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+def icon_canvas():
+    return Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+
+
+def poly(d, pts, fill, outline=OUT, width=1):
+    d.polygon(pts, fill=fill)
+    if outline:
+        d.line(pts + [pts[0]], fill=outline, width=width, joint="curve")
+
+
+def snowflake(d, cx, cy, r, col=W, thick=1):
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+        for k in range(1, r + 1):
+            if dx != 0 and dy != 0 and k > max(1, r - 1):
+                continue
+            x = cx + dx * k
+            y = cy + dy * k
+            d.point((x, y), fill=col)
+            if thick > 1:
+                d.point((x + 1, y), fill=col)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        d.point((cx + dx, cy + dy), fill=col)
+    d.point((cx, cy), fill=col)
 
 
 def draw_helmet():
-    im = icon_base(); d = ImageDraw.Draw(im)
-    d.rounded_rectangle((2, 1, 13, 11), radius=4, fill=MID, outline=DARK)
-    d.rounded_rectangle((4, 3, 11, 8), radius=2, fill=BLUE)
-    d.rectangle((5, 4, 6, 7), fill=LIGHT)
-    d.polygon([(8, 0), (10, 4), (8, 3), (6, 4)], fill=WHITE)
-    d.rectangle((2, 7, 4, 13), fill=MID, outline=DARK)
-    d.rectangle((11, 7, 13, 13), fill=MID, outline=DARK)
-    d.line((3, 8, 3, 12), fill=LIGHT)
-    d.line((12, 8, 12, 12), fill=LIGHT)
-    return im.resize((32, 32), Image.NEAREST)
+    im = icon_canvas(); d = ImageDraw.Draw(im)
+    d.ellipse((3, 3, 28, 25), fill=D, outline=OUT, width=2)
+    d.ellipse((5, 5, 26, 23), fill=M)
+    d.arc((5, 4, 26, 24), 190, 300, fill=L, width=2)
+    d.arc((7, 6, 24, 22), 200, 280, fill=H, width=1)
+    d.polygon([(5, 15), (12, 15), (12, 28), (7, 28), (5, 24)], fill=M)
+    d.line([(5, 15), (5, 24), (7, 28), (12, 28)], fill=OUT, width=2)
+    d.line([(7, 17), (7, 25)], fill=L)
+    d.line([(9, 17), (9, 26)], fill=B)
+    d.polygon([(20, 15), (27, 15), (27, 24), (25, 28), (20, 28)], fill=M)
+    d.line([(20, 15), (27, 15), (27, 24), (25, 28), (20, 28)], fill=OUT, width=2)
+    d.line([(25, 17), (25, 25)], fill=L)
+    d.line([(23, 17), (23, 26)], fill=B)
+    d.rectangle((12, 15, 20, 27), fill=(10, 24, 46, 255))
+    d.rectangle((13, 19, 15, 21), fill=GEM)
+    d.point((14, 20), fill=W)
+    d.rectangle((17, 19, 19, 21), fill=GEM)
+    d.point((18, 20), fill=W)
+    d.rectangle((10, 12, 22, 14), fill=H)
+    d.line((10, 14, 22, 14), fill=L)
+    d.polygon([(16, 1), (19, 6), (16, 11), (13, 6)], fill=H, outline=OUT)
+    d.polygon([(16, 3), (17, 6), (16, 9), (15, 6)], fill=W)
+    snowflake(d, 8, 9, 2, col=H)
+    snowflake(d, 23, 9, 2, col=H)
+    for x in (6, 9, 22, 25):
+        d.polygon([(x, 28), (x + 2, 28), (x + 1, 31)], fill=H, outline=OUT)
+    return im
 
 
 def draw_chestplate():
-    im = icon_base(); d = ImageDraw.Draw(im)
-    d.polygon([(1, 2), (5, 1), (10, 1), (14, 2), (14, 6), (11, 6), (11, 15), (4, 15), (4, 6), (1, 6)],
-              fill=MID, outline=DARK)
-    d.polygon([(4, 3), (11, 3), (10, 12), (5, 12)], fill=BLUE)
-    d.polygon([(8, 3), (10, 6), (8, 11), (6, 6)], fill=LIGHT)
-    d.line((8, 4, 8, 11), fill=WHITE)
-    d.line((2, 3, 2, 5), fill=LIGHT)
-    d.line((13, 3, 13, 5), fill=LIGHT)
-    return im.resize((32, 32), Image.NEAREST)
+    im = icon_canvas(); d = ImageDraw.Draw(im)
+    body = [(9, 3), (23, 3), (29, 6), (30, 13), (25, 14), (24, 29), (8, 29), (7, 14), (2, 13), (3, 6)]
+    poly(d, body, M, OUT, 2)
+    d.polygon([(4, 5), (10, 3), (10, 11), (3, 12)], fill=B)
+    d.polygon([(28, 5), (22, 3), (22, 11), (29, 12)], fill=B)
+    d.line((4, 6, 9, 4), fill=L)
+    d.line((28, 6, 23, 4), fill=L)
+    d.point((5, 10), fill=H); d.point((27, 10), fill=H)
+    d.polygon([(13, 2), (19, 2), (16, 8)], fill=D)
+    d.line([(13, 2), (16, 8), (19, 2)], fill=OUT, width=2)
+    d.polygon([(11, 8), (21, 8), (20, 26), (12, 26)], fill=B)
+    d.line((11, 8, 21, 8), fill=L)
+    d.line((11, 8, 12, 26), fill=D)
+    d.line((21, 8, 20, 26), fill=D)
+    snowflake(d, 16, 15, 3, col=W, thick=2)
+    d.polygon([(16, 11), (18, 15), (16, 19), (14, 15)], fill=H)
+    d.point((16, 15), fill=W)
+    d.line((7, 16, 10, 16), fill=L); d.line((7, 18, 10, 18), fill=L)
+    d.line((22, 16, 25, 16), fill=L); d.line((22, 18, 25, 18), fill=L)
+    d.rectangle((8, 25, 24, 27), fill=H)
+    d.line((8, 27, 24, 27), fill=B)
+    d.line((8, 25, 24, 25), fill=W)
+    d.polygon([(16, 23), (18, 25), (16, 28), (14, 25)], fill=GEM, outline=OUT)
+    return im
 
 
 def draw_leggings():
-    im = icon_base(); d = ImageDraw.Draw(im)
-    d.rectangle((3, 1, 12, 5), fill=MID, outline=DARK)
-    d.rectangle((3, 5, 7, 15), fill=MID, outline=DARK)
-    d.rectangle((8, 5, 12, 15), fill=MID, outline=DARK)
-    d.line((4, 3, 11, 3), fill=LIGHT)
-    d.line((5, 6, 5, 14), fill=BLUE)
-    d.line((10, 6, 10, 14), fill=BLUE)
-    d.polygon([(6, 1), (8, 4), (10, 1)], fill=WHITE)
-    return im.resize((32, 32), Image.NEAREST)
+    im = icon_canvas(); d = ImageDraw.Draw(im)
+    poly(d, [(6, 4), (26, 4), (25, 10), (7, 10)], B, OUT, 2)
+    d.line((7, 6, 25, 6), fill=L)
+    d.rectangle((7, 9, 25, 10), fill=D)
+    d.polygon([(16, 5), (19, 8), (16, 11), (13, 8)], fill=H, outline=OUT)
+    d.point((16, 8), fill=W)
+    poly(d, [(7, 10), (15, 10), (14, 29), (8, 29)], M, OUT, 2)
+    poly(d, [(17, 10), (25, 10), (24, 29), (18, 29)], M, OUT, 2)
+    d.polygon([(9, 15), (14, 15), (13, 21), (9, 21)], fill=B)
+    d.polygon([(18, 15), (23, 15), (23, 21), (19, 21)], fill=B)
+    d.line((10, 16, 13, 16), fill=L); d.line((19, 16, 22, 16), fill=L)
+    snowflake(d, 11, 18, 1, col=H); snowflake(d, 21, 18, 1, col=H)
+    d.line((8, 12, 9, 26), fill=L); d.line((24, 12, 23, 26), fill=L)
+    d.line((11, 12, 11, 15), fill=D); d.line((21, 12, 21, 15), fill=D)
+    d.rectangle((8, 26, 14, 28), fill=H)
+    d.rectangle((18, 26, 24, 28), fill=H)
+    d.line((8, 28, 14, 28), fill=B); d.line((18, 28, 24, 28), fill=B)
+    return im
 
 
 def draw_boots():
-    im = icon_base(); d = ImageDraw.Draw(im)
-    for x0 in (1, 9):
-        d.rectangle((x0, 3, x0 + 4, 13), fill=MID, outline=DARK)
-        d.rectangle((x0, 11, x0 + 5, 15), fill=MID, outline=DARK)
-        d.line((x0 + 1, 2, x0 + 3, 2), fill=WHITE)
-        d.line((x0 + 1, 4, x0 + 1, 11), fill=BLUE)
-        d.line((x0, 12, x0 + 4, 12), fill=LIGHT)
-    return im.resize((32, 32), Image.NEAREST)
+    im = icon_canvas(); d = ImageDraw.Draw(im)
+
+    def boot(off, mirror=False):
+        xs = lambda x: off + (x if not mirror else (30 - x))
+        def P(pts): return [(xs(x), y) for x, y in pts]
+        poly(d, P([(5, 4), (13, 4), (13, 17), (15, 21), (15, 28), (3, 28), (3, 21), (5, 17)]), M, OUT, 2)
+        d.polygon(P([(4, 4), (14, 4), (14, 8), (4, 8)]), fill=H)
+        d.line(P([(4, 8), (14, 8)]), fill=L)
+        d.line(P([(5, 6), (13, 6)]), fill=W)
+        d.line(P([(6, 10), (6, 16)]), fill=L)
+        d.line(P([(12, 10), (12, 16)]), fill=D)
+        d.line(P([(5, 12), (13, 12)]), fill=D)
+        d.line(P([(5, 15), (13, 15)]), fill=D)
+        d.polygon(P([(3, 22), (9, 22), (9, 26), (3, 26)]), fill=B)
+        d.line(P([(4, 23), (8, 23)]), fill=L)
+        d.line(P([(3, 28), (15, 28)]), fill=OUT, width=2)
+        d.point(P([(12, 24)])[0], fill=GEM)
+
+    boot(0); boot(14)
+    return im
 
 
 def draw_sword_icon():
-    im = icon_base(); d = ImageDraw.Draw(im)
-    # blade diagonal from bottom-left guard to top-right tip
-    d.polygon([(4, 10), (11, 1), (14, 1), (14, 4), (5, 13)], fill=LIGHT, outline=DARK)
-    d.line((5, 10, 12, 2), fill=WHITE)
-    d.line((4, 11, 13, 2), fill=BLUE)
-    # guard
-    d.polygon([(1, 9), (4, 8), (8, 12), (7, 15)], fill=STEEL, outline=DARK)
-    # grip + pommel
-    d.line((3, 12, 1, 14), fill=DARK)
-    d.point((1, 14), fill=GEM)
-    return im.resize((32, 32), Image.NEAREST)
+    im = icon_canvas(); d = ImageDraw.Draw(im)
+    blade = [(21, 2), (29, 2), (30, 3), (12, 21), (9, 18), (11, 15)]
+    poly(d, blade, B, OUT, 2)
+    d.line((27, 4, 12, 19), fill=W)
+    d.line((25, 4, 11, 18), fill=L)
+    d.line((28, 6, 13, 21), fill=D)
+    for x, y in ((23, 7), (26, 10), (19, 13), (16, 16)):
+        d.polygon([(x, y), (x + 3, y - 2), (x + 1, y + 1)], fill=H, outline=OUT)
+    poly(d, [(4, 15), (12, 13), (17, 18), (15, 22), (10, 17), (5, 18)], STEEL, OUT, 2)
+    d.line((6, 16, 11, 15), fill=W)
+    d.line((13, 17, 15, 20), fill=STEEL_D)
+    d.point((5, 16), fill=GEM); d.point((14, 20), fill=GEM)
+    poly(d, [(4, 19), (8, 23), (5, 26), (1, 22)], D, OUT, 2)
+    d.line((5, 20, 2, 23), fill=L)
+    d.line((6, 22, 4, 24), fill=GEM)
+    poly(d, [(2, 25), (6, 27), (5, 31), (1, 29)], H, OUT, 2)
+    d.point((3, 28), fill=W)
+    d.point((22, 4), fill=W); d.point((20, 3), fill=H)
+    return im
 
 
 def write_icons():
@@ -376,7 +601,7 @@ def write_icons():
 
 
 # ---------------------------------------------------------------------------
-# JSON patching: Bedrock item atlas/lang/manifest/mappings + Java item models
+# JSON patching: Bedrock atlas/lang/mappings + Java item models
 # ---------------------------------------------------------------------------
 
 def patch_json(path: Path, fn):
@@ -386,7 +611,6 @@ def patch_json(path: Path, fn):
 
 
 def patch_java_models():
-    # 2D generated models for armor icons
     for piece in ("helmet", "chestplate", "leggings", "boots"):
         model = {
             "parent": "minecraft:item/generated",
@@ -394,9 +618,12 @@ def patch_java_models():
         }
         save_json(JAVA / "dreamland" / "models" / "item" / f"frostbound_{piece}.json", model)
 
-    # 3D Aurora Edge sword model (same cubes as the Bedrock geo, in Java model space)
-    def cube3d(frm, to, tex):
-        f = {"uv": [0, 0, 16, 16], "texture": f"#{tex}"}
+    # 3D Aurora Edge sword model generated from the same cube spec as Bedrock
+    def cube3d(origin, size, tex):
+        frm = [round(origin[0] + 8, 2), round(origin[1] + 8, 2), round(origin[2] + 8, 2)]
+        to = [round(origin[0] + 8 + size[0], 2), round(origin[1] + 8 + size[1], 2),
+              round(origin[2] + 8 + size[2], 2)]
+        f = {"uv": [0, 0, 32, 32], "texture": f"#{tex}"}
         return {
             "from": frm,
             "to": to,
@@ -412,12 +639,7 @@ def patch_java_models():
             "grip": "dreamland:item/frostbound_grip",
             "gem": "dreamland:item/frostbound_gem",
         },
-        "elements": [
-            cube3d([7.0, 7.0, 7.5], [9.0, 17.5, 8.5], "blade"),
-            cube3d([4.0, 5.5, 7.0], [12.0, 7.0, 9.0], "guard"),
-            cube3d([7.25, 1.5, 7.25], [8.75, 5.5, 8.75], "grip"),
-            cube3d([6.5, 0.0, 6.5], [9.5, 1.5, 9.5], "gem"),
-        ],
+        "elements": [cube3d(o, s, tile) for o, s, tile in SWORD_CUBES],
         "display": {
             "gui": {"rotation": [0, 0, 45], "translation": [0, 0, 0], "scale": [0.8, 0.8, 0.8]},
             "ground": {"rotation": [0, 0, 45], "translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5]},
@@ -431,7 +653,6 @@ def patch_java_models():
     }
     save_json(JAVA / "dreamland" / "models" / "item" / "frostbound_sword.json", sword_model)
 
-    # Java 1.21.4+ equipment asset: worn custom armor layers (same 64x32 sheets as Bedrock)
     equippable = {
         "layers": {
             "humanoid": [{"texture": "dreamland:frostbound"}],
@@ -440,7 +661,6 @@ def patch_java_models():
     }
     save_json(JAVA / "dreamland" / "equippable" / "frostbound.json", equippable)
 
-    # Wire CMD dispatch into vanilla diamond gear item definitions
     base_models = {
         "diamond_helmet": ("frostbound_helmet", 2001),
         "diamond_chestplate": ("frostbound_chestplate", 2002),
@@ -473,7 +693,6 @@ def patch_java_models():
 
 
 def patch_bedrock():
-    # item atlas
     atlas_path = BED / "textures" / "item_texture.json"
 
     def add_atlas(data):
@@ -485,7 +704,6 @@ def patch_bedrock():
 
     patch_json(atlas_path, add_atlas)
 
-    # lang
     lang = BED / "texts" / "en_US.lang"
     text = lang.read_text(encoding="utf-8")
     marker = "item.dreamland:frostbound_helmet=Frostbound Crown"
@@ -503,8 +721,6 @@ def patch_bedrock():
 
     # NOTE: bedrock/manifest.json is managed manually (shared vs DEV forks carry
     # different identities/versions); do not rewrite it from this generator.
-
-    # Geyser mappings
     maps_path = ROOT / "bedrock-mappings.json"
 
     def add_maps(data):
@@ -557,10 +773,12 @@ def main():
     write_sword_geo()
     write_item_attachables()
     write_armor_attachables()
-    save(armor_layer(1), BED / "textures" / "models" / "armor" / "frostbound_layer_1.png")
-    save(armor_layer(2), BED / "textures" / "models" / "armor" / "frostbound_layer_2.png")
-    save(armor_layer(1), JAVA / "dreamland" / "textures" / "entity" / "equipment" / "humanoid" / "frostbound.png")
-    save(armor_layer(2), JAVA / "dreamland" / "textures" / "entity" / "equipment" / "humanoid_leggings" / "frostbound.png")
+    layer1 = armor_layer(1, "armor.png")
+    layer2 = armor_layer(2, "leggings.png")
+    save(layer1, BED / "textures" / "models" / "armor" / "frostbound_layer_1.png")
+    save(layer2, BED / "textures" / "models" / "armor" / "frostbound_layer_2.png")
+    save(layer1, JAVA / "dreamland" / "textures" / "entity" / "equipment" / "humanoid" / "frostbound.png")
+    save(layer2, JAVA / "dreamland" / "textures" / "entity" / "equipment" / "humanoid_leggings" / "frostbound.png")
     write_icons()
     patch_java_models()
     patch_bedrock()
