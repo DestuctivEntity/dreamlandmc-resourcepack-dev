@@ -616,6 +616,14 @@ def patch_java_models():
         "parent": "minecraft:item/handheld",
         "textures": {"layer0": "dreamland:item/frostbound_sword"},
     })
+    # Item definitions so the dreamland:frostbound_<piece> item_model component resolves
+    for piece in ("helmet", "chestplate", "leggings", "boots", "sword"):
+        save_json(JAVA / "dreamland" / "items" / f"frostbound_{piece}.json", {
+            "model": {
+                "type": "minecraft:model",
+                "model": f"dreamland:item/frostbound_{piece}",
+            }
+        })
 
     equippable = {
         "layers": {
@@ -704,9 +712,10 @@ def patch_bedrock():
              "itemGroup.name.boots"),
         ]
         for java_item, slot, cmd, ident, name, prot, group in armor:
+            # Geyser v2 definition mapping keyed by the Java item_model component
             entry = {
-                "type": "legacy",
-                "custom_model_data": cmd,
+                "type": "definition",
+                "model": ident,
                 "bedrock_identifier": ident,
                 "display_name": name,
                 "bedrock_options": {
@@ -1276,6 +1285,10 @@ def armor_layer_v3(seed: int, template_name: str) -> Image.Image:
         for x in list(range(0, 4)) + list(range(8, 12)):
             paint(x, 26, FROST_RAMP[9]); paint(x, 27, FROST_RAMP[7])
         line(0, 30, 15, 30, FROST_RAMP[8])
+        # helmet face window: fully open so the whole face shows (no visor)
+        for y in range(10, 15):
+            for x in range(8, 16):
+                op[x, y] = (0, 0, 0, 0)
     else:
         for cx in (5, 21):
             stamp_star(cx, 23, 2)
