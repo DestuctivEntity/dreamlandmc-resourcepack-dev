@@ -366,14 +366,8 @@ def write_item_attachables():
               item_attachable("dreamland:mjolnir", "geometry.dreamland.mjolnir",
                               "textures/items/mjolnir_atlas",
                               "animation.dreamland.mjolnir"))
-    save_json(BED / "attachables" / "frostbound_sword.json",
-              item_attachable("dreamland:frostbound_sword",
-                              "geometry.dreamland.frostbound_sword",
-                              "textures/items/frostbound_sword_atlas",
-                              "animation.dreamland.frostbound_sword"))
     anims = {}
-    for anim_name, bone in (("mjolnir", "mjolnir"),
-                            ("frostbound_sword", "frostbound_sword")):
+    for anim_name, bone in (("mjolnir", "mjolnir"),):
         anims[f"animation.dreamland.{anim_name}.hold_first_person"] = {
             "loop": True,
             "bones": {bone: {"rotation": [27, -39, -159],
@@ -614,40 +608,11 @@ def patch_java_models():
         }
         save_json(JAVA / "dreamland" / "models" / "item" / f"frostbound_{piece}.json", model)
 
-    # 3D Aurora Edge sword model generated from the same cube spec as Bedrock
-    def cube3d(origin, size, tex):
-        frm = [round(origin[0] + 8, 2), round(origin[1] + 8, 2), round(origin[2] + 8, 2)]
-        to = [round(origin[0] + 8 + size[0], 2), round(origin[1] + 8 + size[1], 2),
-              round(origin[2] + 8 + size[2], 2)]
-        f = {"uv": [0, 0, 32, 32], "texture": f"#{tex}"}
-        return {
-            "from": frm,
-            "to": to,
-            "faces": {k: dict(f) for k in ("north", "south", "east", "west", "up", "down")},
-        }
-
-    sword_model = {
-        "gui_light": "side",
-        "textures": {
-            "particle": "dreamland:item/frostbound_blade",
-            "blade": "dreamland:item/frostbound_blade",
-            "guard": "dreamland:item/frostbound_guard",
-            "grip": "dreamland:item/frostbound_grip",
-            "gem": "dreamland:item/frostbound_gem",
-        },
-        "elements": [cube3d(o, s, tile) for o, s, tile in SWORD_CUBES],
-        "display": {
-            "gui": {"rotation": [0, 0, 45], "translation": [0, 0, 0], "scale": [0.8, 0.8, 0.8]},
-            "ground": {"rotation": [0, 0, 45], "translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5]},
-            "fixed": {"rotation": [0, 180, 45], "translation": [0, 0, 0], "scale": [0.9, 0.9, 0.9]},
-            "head": {"rotation": [0, 180, 45], "translation": [0, 13, 7], "scale": [1, 1, 1]},
-            "thirdperson_righthand": {"rotation": [0, -90, 55], "translation": [0, 4, 0.5], "scale": [0.85, 0.85, 0.85]},
-            "thirdperson_lefthand": {"rotation": [0, 90, -55], "translation": [0, 4, 0.5], "scale": [0.85, 0.85, 0.85]},
-            "firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.13, 3.2, 1.13], "scale": [0.68, 0.68, 0.68]},
-            "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [1.13, 3.2, 1.13], "scale": [0.68, 0.68, 0.68]},
-        },
-    }
-    save_json(JAVA / "dreamland" / "models" / "item" / "frostbound_sword.json", sword_model)
+    # Aurora Edge is a normal flat handheld item model using its pixel-art sprite
+    save_json(JAVA / "dreamland" / "models" / "item" / "frostbound_sword.json", {
+        "parent": "minecraft:item/handheld",
+        "textures": {"layer0": "dreamland:item/frostbound_sword"},
+    })
 
     equippable = {
         "layers": {
@@ -978,11 +943,112 @@ def write_bettermodel_armor():
     print(f"Wrote {out_path}")
 
 
+def sword_sprite() -> Image.Image:
+    """Flat pixel-art icicle crystal sword sprite (64x64), rotated 45 degrees."""
+    # vertical sword 30x64: icy jagged blade, crystal guard, dark wrapped grip, pommel
+    w, h = 30, 64
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    cx = 15
+
+    # blade body: jagged ice crystal with serrations
+    # main blade shape
+    blade = []
+    for y in range(2, 43):
+        # width profile: point at top, widest around y 8-30, tapers toward guard
+        if y < 7:
+            half = 1 + (y - 2) // 2
+        elif y < 30:
+            half = 5
+        else:
+            half = max(2, 5 - (y - 30) // 5)
+        blade.append((y, half))
+    for y, half in blade:
+        # base colour gradient: white-cyan tip -> cyan mid -> deeper blue near guard with streaks
+        t = (y - 2) / 40.0
+        if t < 0.35:
+            base = (196, 244, 255, 255)
+        elif t < 0.7:
+            base = (108, 206, 240, 255)
+        else:
+            base = (60, 140, 208, 255)
+        d.line((cx - half, y, cx + half, y), fill=base)
+        # bright left edge, dark right edge
+        d.point((cx - half, y), fill=(236, 253, 255, 255))
+        d.point((cx + half, y), fill=(30, 78, 132, 255))
+        # inner crystal streaks
+        if 6 <= y <= 40:
+            if (y + 1) % 7 < 2:
+                d.line((cx - 1, y, cx + 1, y), fill=(206, 246, 255, 255))
+            if (y + 4) % 9 < 2:
+                d.point((cx + 2, y), fill=(244, 254, 255, 255))
+            if (y + 2) % 8 < 2:
+                d.point((cx - 3, y), fill=(150, 230, 250, 255))
+            # dark core streak
+            d.point((cx + 1, y), fill=(42, 110, 170, 255))
+    # jagged frost teeth along both edges
+    for ty, side, length in ((8, -1, 4), (13, 1, 4), (18, -1, 3), (23, 1, 5), (28, -1, 4), (33, 1, 3), (37, -1, 3)):
+        x0 = cx + side * 5
+        if side < 0:
+            pts = [(x0, ty), (x0 - length + 1, ty + 1), (x0, ty + 2)]
+        else:
+            pts = [(x0, ty), (x0 + length - 1, ty + 1), (x0, ty + 2)]
+        d.polygon(pts, fill=(190, 242, 255, 255), outline=(27, 58, 99, 255))
+    # tiny snowflake sparkles on blade
+    for sx, sy in ((cx - 3, 10), (cx + 2, 15), (cx - 2, 21), (cx + 3, 27), (cx - 3, 33)):
+        d.point((sx, sy), fill=(255, 255, 255, 255))
+        d.point((sx + 1, sy), fill=(200, 246, 255, 255))
+
+    # crossguard: icy swept crystal fork
+    d.polygon([(4, 43), (12, 41), (18, 41), (26, 43), (24, 46), (19, 45), (18, 48), (12, 48), (11, 45), (6, 46)],
+              fill=(182, 208, 228, 255), outline=(27, 58, 99, 255))
+    d.line((6, 44, 13, 42), fill=(240, 253, 255, 255))
+    d.line((17, 42, 24, 44), fill=(240, 253, 255, 255))
+    d.line((6, 46, 24, 46), fill=(96, 118, 146, 255))
+    d.rectangle((14, 43, 16, 45), fill=(127, 226, 255, 255))
+    # side crystal prongs pointing up
+    d.polygon([(3, 43), (6, 37), (7, 43)], fill=(190, 242, 255, 255), outline=(27, 58, 99, 255))
+    d.polygon([(27, 43), (24, 37), (23, 43)], fill=(190, 242, 255, 255), outline=(27, 58, 99, 255))
+
+    # grip: dark wrapped handle with bands
+    d.rectangle((12, 48, 18, 59), fill=(74, 62, 86, 255), outline=(27, 30, 48, 255))
+    for y in range(50, 59, 3):
+        d.line((13, y, 17, y + 1), fill=(136, 118, 150, 255))
+        d.line((13, y + 1, 17, y + 2), fill=(48, 40, 62, 255))
+    d.line((13, 49, 13, 58), fill=(156, 140, 172, 255))
+
+    # pommel block
+    d.rectangle((10, 59, 20, 63), fill=(108, 118, 146, 255), outline=(27, 30, 48, 255))
+    d.line((11, 60, 19, 60), fill=(186, 202, 222, 255))
+    d.line((11, 62, 19, 62), fill=(64, 72, 96, 255))
+
+    # dark outline: dilate alpha mask by 1px
+    px = im.load()
+    solid = [[px[x, y][3] > 0 for x in range(w)] for y in range(h)]
+    out = im.copy()
+    op = out.load()
+    for y in range(h):
+        for x in range(w):
+            if not solid[y][x]:
+                near = False
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < w and 0 <= ny < h and solid[ny][nx]:
+                        near = True
+                        break
+                if near:
+                    op[x, y] = OUT
+
+    # rotate 45 deg clockwise so tip points top-right, handle bottom-left
+    rot = out.rotate(-45, resample=Image.NEAREST, expand=True)
+    canvas = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    canvas.alpha_composite(rot, ((64 - rot.width) // 2, (64 - rot.height) // 2))
+    return canvas
+
+
 def main():
     mjolnir_atlas()
-    sword_atlas()
     write_mjolnir_geo()
-    write_sword_geo()
     write_item_attachables()
     write_armor_attachables()
     layer1 = armor_layer(1, "armor.png")
@@ -992,9 +1058,17 @@ def main():
     save(layer1, JAVA / "dreamland" / "textures" / "entity" / "equipment" / "humanoid" / "frostbound.png")
     save(layer2, JAVA / "dreamland" / "textures" / "entity" / "equipment" / "humanoid_leggings" / "frostbound.png")
     write_icons()
+    spr = sword_sprite()
+    save(spr, BED / "textures" / "items" / "frostbound_sword.png")
+    save(spr, JAVA / "dreamland" / "textures" / "item" / "frostbound_sword.png")
+    # remove the retired 3D sword attachable/geo so Bedrock renders the flat item
+    for stale in (BED / "attachables" / "frostbound_sword.json",
+                  BED / "models" / "entity" / "frostbound_sword.geo.json",
+                  BED / "textures" / "items" / "frostbound_sword_atlas.png"):
+        if stale.exists():
+            stale.unlink()
     patch_java_models()
     patch_bedrock()
-    write_bettermodel_armor()
     print("Seasonal assets generated.")
 
 
