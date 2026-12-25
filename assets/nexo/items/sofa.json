@@ -1,0 +1,1 @@
+{"model":{"type":"condition","property":"has_component","component":"minecraft:dyed_color","on_true":{"type":"model","model":"nexo:f424bb2a-2fcf-440a-96d4-c3e8aa58efb0","tints":[{"type":"dye","default":16777215}]},"on_false":{"type":"model","model":"nexo:b66e4d34-2985-4c73-b6f0-d6dec982a4ce","tints":[]}}}

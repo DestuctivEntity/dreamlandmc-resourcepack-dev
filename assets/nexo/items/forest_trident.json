@@ -1,0 +1,1 @@
+{"model":{"type":"condition","property":"using_item","on_true":{"type":"model","model":"nexo:9139bb16-4a49-4aaf-a682-820315a00594","tints":[]},"on_false":{"type":"model","model":"nexo:5a4fbcfb-fa50-47e2-bc10-3e4f39352032","tints":[]}}}

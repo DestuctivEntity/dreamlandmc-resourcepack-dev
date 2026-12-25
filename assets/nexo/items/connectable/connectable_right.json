@@ -1,0 +1,1 @@
+{"model":{"type":"condition","property":"has_component","component":"dyed_color","on_true":{"type":"model","model":"nexo:c0bb6a9c-06d4-48c2-aa18-b96e6396d4c5","tints":[{"type":"dye","default":16777215}]},"on_false":{"type":"model","model":"nexo:5fb36f67-cc07-47b5-bb08-f50990756243","tints":[]}}}

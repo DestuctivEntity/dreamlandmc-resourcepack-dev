@@ -1,0 +1,1 @@
+{"model":{"type":"condition","property":"custom_model_data","index":15,"on_true":{"type":"model","model":"nexo:da277fce-c5d7-4986-a01a-637655e6c9f6","tints":[{"type":"dye","default":-1}]},"on_false":{"type":"model","model":"nexo:3888648d-743a-402e-b5cf-db66fd4adcb6","tints":[{"type":"dye","default":-1}]}}}

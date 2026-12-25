@@ -712,10 +712,10 @@ def patch_bedrock():
              "itemGroup.name.boots"),
         ]
         for java_item, slot, cmd, ident, name, prot, group in armor:
-            # Geyser v2 definition mapping keyed by the Java item_model component
+            # Geyser v2 definition mapping keyed by the Nexo item_model component (nexo:<item id>)
             entry = {
                 "type": "definition",
-                "model": ident,
+                "model": "nexo:" + ident.split(":", 1)[1],
                 "bedrock_identifier": ident,
                 "display_name": name,
                 "bedrock_options": {
@@ -732,8 +732,8 @@ def patch_bedrock():
             items.pop(java_item, None)
             items[f"minecraft:{java_item}"] = [entry]
         items["minecraft:diamond_sword"] = [{
-            "type": "legacy",
-            "custom_model_data": 2005,
+            "type": "definition",
+            "model": "nexo:aurora_edge",
             "bedrock_identifier": "dreamland:frostbound_sword",
             "display_name": "\u00a7b\u00a7lAurora Edge",
             "bedrock_options": {
