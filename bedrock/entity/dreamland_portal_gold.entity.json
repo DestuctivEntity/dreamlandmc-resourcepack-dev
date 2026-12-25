@@ -7,13 +7,44 @@
         "default": "entity_alphatest"
       },
       "textures": {
-        "default": "textures/entity/dreamland/portal/gold_0"
+        "frame_0": "textures/entity/dreamland/portal/gold_0",
+        "frame_1": "textures/entity/dreamland/portal/gold_1",
+        "frame_2": "textures/entity/dreamland/portal/gold_2",
+        "frame_3": "textures/entity/dreamland/portal/gold_3",
+        "frame_4": "textures/entity/dreamland/portal/gold_4",
+        "frame_5": "textures/entity/dreamland/portal/gold_5",
+        "frame_6": "textures/entity/dreamland/portal/gold_6",
+        "frame_7": "textures/entity/dreamland/portal/gold_7",
+        "frame_8": "textures/entity/dreamland/portal/gold_8",
+        "frame_9": "textures/entity/dreamland/portal/gold_9",
+        "frame_10": "textures/entity/dreamland/portal/gold_10",
+        "frame_11": "textures/entity/dreamland/portal/gold_11",
+        "frame_12": "textures/entity/dreamland/portal/gold_12",
+        "frame_13": "textures/entity/dreamland/portal/gold_13",
+        "frame_14": "textures/entity/dreamland/portal/gold_14",
+        "frame_15": "textures/entity/dreamland/portal/gold_15",
+        "frame_16": "textures/entity/dreamland/portal/gold_16",
+        "frame_17": "textures/entity/dreamland/portal/gold_17",
+        "frame_18": "textures/entity/dreamland/portal/gold_18",
+        "frame_19": "textures/entity/dreamland/portal/gold_19",
+        "frame_20": "textures/entity/dreamland/portal/gold_20",
+        "frame_21": "textures/entity/dreamland/portal/gold_21",
+        "frame_22": "textures/entity/dreamland/portal/gold_22",
+        "frame_23": "textures/entity/dreamland/portal/gold_23",
+        "frame_24": "textures/entity/dreamland/portal/gold_24",
+        "frame_25": "textures/entity/dreamland/portal/gold_25",
+        "frame_26": "textures/entity/dreamland/portal/gold_26",
+        "frame_27": "textures/entity/dreamland/portal/gold_27",
+        "frame_28": "textures/entity/dreamland/portal/gold_28",
+        "frame_29": "textures/entity/dreamland/portal/gold_29",
+        "frame_30": "textures/entity/dreamland/portal/gold_30",
+        "frame_31": "textures/entity/dreamland/portal/gold_31"
       },
       "geometry": {
         "default": "geometry.dreamland.portal"
       },
       "render_controllers": [
-        "controller.render.dreamland.portal_static"
+        "controller.render.dreamland.portal_gold"
       ]
     }
   }
