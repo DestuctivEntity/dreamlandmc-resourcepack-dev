@@ -1050,6 +1050,111 @@ def sword_sprite() -> Image.Image:
     return canvas
 
 
+def armor_layer_v2(seed: int, template_name: str) -> Image.Image:
+    """Detailed worn armor sheet: closed UV mask (fewer skin gaps), bevel shading,
+    helmet visor with glowing eyes, chest snowflake, leg stars and trim bands."""
+    from PIL import ImageFilter
+    template = TEMPLATE_DIR / template_name
+    if not template.is_file():
+        return armor_layer(seed, template_name)
+    src = Image.open(template).convert("RGBA")
+    w, h = src.size
+    sp = src.load()
+    mask = Image.new("L", (w, h), 0)
+    mp = mask.load()
+    for y in range(h):
+        for x in range(w):
+            if sp[x, y][3] > 0:
+                mp[x, y] = 255
+    closed = mask.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
+    cp = closed.load()
+
+    lum_grid = {}
+    lums = []
+    for y in range(h):
+        for x in range(w):
+            if sp[x, y][3] > 0:
+                r, g, b, _ = sp[x, y]
+                l = 0.299 * r + 0.587 * g + 0.114 * b
+                lum_grid[(x, y)] = l
+                lums.append(l)
+    lo, hi = min(lums), max(lums)
+
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    op = out.load()
+    for y in range(h):
+        for x in range(w):
+            if cp[x, y] == 0:
+                continue
+            if (x, y) in lum_grid:
+                t = (lum_grid[(x, y)] - lo) / (hi - lo) if hi > lo else 0.3
+            else:
+                near = [lum_grid[(x + dx, y + dy)] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                        if (x + dx, y + dy) in lum_grid]
+                if near:
+                    t = (sum(near) / len(near) - lo) / (hi - lo) if hi > lo else 0.3
+                else:
+                    t = 0.35
+            idx = min(len(FROST_RAMP) - 1, int(round(t * (len(FROST_RAMP) - 1))))
+            r, g, b = FROST_RAMP[idx]
+            # bevel: top edges bright, bottom edges dark
+            if y > 0 and cp[x, y - 1] == 0:
+                r, g, b = FROST_RAMP[8]
+            elif y + 1 < h and cp[x, y + 1] == 0:
+                r, g, b = FROST_RAMP[1]
+            elif x > 0 and cp[x - 1, y] == 0:
+                r, g, b = FROST_RAMP[min(9, idx + 1)]
+            elif x + 1 < w and cp[x + 1, y] == 0:
+                r, g, b = FROST_RAMP[max(0, idx - 1)]
+            if t > 0.55 and ((x * 7 + y * 13 + seed) % 19 == 0):
+                r, g, b = (255, 255, 255)
+            op[x, y] = (r, g, b, 255)
+
+    def paint(x, y, col):
+        if 0 <= x < w and 0 <= y < h and cp[x, y]:
+            op[x, y] = col
+
+    def stamp_star(cx, cy, r):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+            for k in range(1, r + 1):
+                if dx and dy and k > max(1, r - 1):
+                    continue
+                paint(cx + dx * k, cy + dy * k, FROST_RAMP[9])
+        paint(cx, cy, FROST_RAMP[8])
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            paint(cx + dx, cy + dy, FROST_RAMP[7])
+
+    if template_name == "armor.png":
+        # snowflake on helmet crown
+        stamp_star(11, 3, 2)
+        # helmet face: dark visor slit + glowing ice eyes, trim brow
+        for x in range(8, 16):
+            paint(x, 9, FROST_RAMP[8])
+        for y in range(10, 14):
+            for x in range(8, 16):
+                paint(x, y, (10, 22, 42, 255))
+        for ey in (11, 12):
+            paint(10, ey, GEM); paint(11, ey, W)
+            paint(13, ey, GEM); paint(14, ey, W)
+        paint(8, 10, FROST_RAMP[7]); paint(15, 10, FROST_RAMP[7])
+        # chest front snowflake emblem + trim line
+        stamp_star(23, 23, 2); stamp_star(23, 24, 1)
+        for x in range(20, 28):
+            paint(x, 30, FROST_RAMP[8])
+        # back rune
+        for y in range(22, 29):
+            paint(35, y, FROST_RAMP[8] if y % 2 == 0 else FROST_RAMP[6])
+        # shoulder/boot trim
+        for x in list(range(0, 4)) + list(range(8, 12)):
+            paint(x, 29, FROST_RAMP[8]); paint(x, 30, FROST_RAMP[7])
+    else:
+        for cx in (5, 21):
+            stamp_star(cx, 23, 2)
+        for x in range(0, 16):
+            paint(x, 30, FROST_RAMP[8])
+    return out
+
+
 def long_sword_sprite() -> Image.Image:
     """Longer flat pixel-art icicle crystal sword sprite (64x64), rotated 45 deg."""
     w, h = 26, 64
@@ -1148,8 +1253,8 @@ def main():
     write_mjolnir_geo()
     write_item_attachables()
     write_armor_attachables()
-    layer1 = armor_layer(1, "armor.png")
-    layer2 = armor_layer(2, "leggings.png")
+    layer1 = armor_layer_v2(1, "armor.png")
+    layer2 = armor_layer_v2(2, "leggings.png")
     save(layer1, BED / "textures" / "models" / "armor" / "frostbound_layer_1.png")
     save(layer2, BED / "textures" / "models" / "armor" / "frostbound_layer_2.png")
     save(layer1, JAVA / "dreamland" / "textures" / "entity" / "equipment" / "humanoid" / "frostbound.png")
