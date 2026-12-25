@@ -620,7 +620,11 @@ def patch_java_models():
             "humanoid_leggings": [{"texture": "dreamland:frostbound"}],
         }
     }
-    save_json(JAVA / "dreamland" / "equippable" / "frostbound.json", equippable)
+    # 1.21.10 equipment assets live under assets/<namespace>/equipment/<name>.json
+    save_json(JAVA / "dreamland" / "equipment" / "frostbound.json", equippable)
+    stale = JAVA / "dreamland" / "equippable" / "frostbound.json"
+    if stale.exists():
+        stale.unlink()
 
     base_models = {
         "diamond_helmet": ("frostbound_helmet", 2001),
@@ -1046,6 +1050,99 @@ def sword_sprite() -> Image.Image:
     return canvas
 
 
+def long_sword_sprite() -> Image.Image:
+    """Longer flat pixel-art icicle crystal sword sprite (64x64), rotated 45 deg."""
+    w, h = 26, 64
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    cx = 13
+
+    # long tapered crystal blade (y 1..50)
+    for y in range(1, 51):
+        if y < 6:
+            half = 1 + y // 2
+        elif y < 34:
+            half = 4
+        else:
+            half = max(1, 4 - (y - 34) // 5)
+        t = (y - 1) / 49.0
+        if t < 0.3:
+            base = (196, 244, 255, 255)
+        elif t < 0.65:
+            base = (108, 206, 240, 255)
+        else:
+            base = (60, 140, 208, 255)
+        d.line((cx - half, y, cx + half, y), fill=base)
+        d.point((cx - half, y), fill=(236, 253, 255, 255))
+        d.point((cx + half, y), fill=(30, 78, 132, 255))
+        if 6 <= y <= 48:
+            if (y + 1) % 7 < 2:
+                d.line((cx - 1, y, cx + 1, y), fill=(206, 246, 255, 255))
+            if (y + 4) % 9 < 2:
+                d.point((cx + 2, y), fill=(244, 254, 255, 255))
+            if (y + 2) % 8 < 2:
+                d.point((cx - 2, y), fill=(150, 230, 250, 255))
+            d.point((cx + 1, y), fill=(42, 110, 170, 255))
+
+    # jagged frost teeth along both edges
+    for ty, side, length in ((7, -1, 4), (12, 1, 4), (18, -1, 4), (24, 1, 4),
+                             (30, -1, 4), (36, 1, 4), (42, -1, 3), (46, 1, 3)):
+        x0 = cx + side * 4
+        if side < 0:
+            pts = [(x0, ty), (x0 - length + 1, ty + 1), (x0, ty + 2)]
+        else:
+            pts = [(x0, ty), (x0 + length - 1, ty + 1), (x0, ty + 2)]
+        d.polygon(pts, fill=(190, 242, 255, 255), outline=(27, 58, 99, 255))
+
+    # snowflake sparkles
+    for sx, sy in ((cx - 3, 9), (cx + 2, 14), (cx - 2, 20), (cx + 2, 26),
+                   (cx - 3, 32), (cx + 1, 38), (cx - 2, 44)):
+        d.point((sx, sy), fill=(255, 255, 255, 255))
+        d.point((sx + 1, sy), fill=(200, 246, 255, 255))
+
+    # crystal guarded fork at y 50
+    d.polygon([(2, 51), (10, 49), (16, 49), (24, 51), (22, 54), (17, 53), (16, 56), (10, 56), (9, 53), (4, 54)],
+              fill=(182, 208, 228, 255), outline=(27, 58, 99, 255))
+    d.line((4, 52, 11, 50), fill=(240, 253, 255, 255))
+    d.line((15, 50, 22, 52), fill=(240, 253, 255, 255))
+    d.line((4, 54, 22, 54), fill=(96, 118, 146, 255))
+    d.rectangle((12, 51, 14, 53), fill=(127, 226, 255, 255))
+    d.polygon([(1, 51), (4, 45), (5, 51)], fill=(190, 242, 255, 255), outline=(27, 58, 99, 255))
+    d.polygon([(25, 51), (22, 45), (21, 51)], fill=(190, 242, 255, 255), outline=(27, 58, 99, 255))
+
+    # dark wrapped grip (y 55..61) + pommel (y 60..63)
+    d.rectangle((10, 56, 16, 61), fill=(74, 62, 86, 255), outline=(27, 30, 48, 255))
+    for y in range(57, 61, 2):
+        d.line((11, y, 15, y + 1), fill=(136, 118, 150, 255))
+        d.line((11, y + 1, 15, y + 2), fill=(48, 40, 62, 255))
+    d.line((11, 57, 11, 60), fill=(156, 140, 172, 255))
+    d.rectangle((8, 60, 18, 63), fill=(108, 118, 146, 255), outline=(27, 30, 48, 255))
+    d.line((9, 61, 17, 61), fill=(186, 202, 222, 255))
+    d.line((9, 63, 17, 63), fill=(64, 72, 96, 255))
+
+    # dark outline
+    px = im.load()
+    solid = [[px[x, y][3] > 0 for x in range(w)] for y in range(h)]
+    out = im.copy()
+    op = out.load()
+    for y in range(h):
+        for x in range(w):
+            if not solid[y][x]:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < w and 0 <= ny < h and solid[ny][nx]:
+                        op[x, y] = OUT
+                        break
+
+    rot = out.rotate(-45, resample=Image.NEAREST, expand=True)
+    if rot.width > 64 or rot.height > 64:
+        scale = min(64 / rot.width, 64 / rot.height)
+        rot = rot.resize((max(1, int(rot.width * scale)), max(1, int(rot.height * scale))), Image.NEAREST)
+    canvas = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    canvas.alpha_composite(rot, ((64 - rot.width) // 2, (64 - rot.height) // 2))
+    return canvas
+
+
 def main():
     mjolnir_atlas()
     write_mjolnir_geo()
@@ -1058,7 +1155,7 @@ def main():
     save(layer1, JAVA / "dreamland" / "textures" / "entity" / "equipment" / "humanoid" / "frostbound.png")
     save(layer2, JAVA / "dreamland" / "textures" / "entity" / "equipment" / "humanoid_leggings" / "frostbound.png")
     write_icons()
-    spr = sword_sprite()
+    spr = long_sword_sprite()
     save(spr, BED / "textures" / "items" / "frostbound_sword.png")
     save(spr, JAVA / "dreamland" / "textures" / "item" / "frostbound_sword.png")
     # remove the retired 3D sword attachable/geo so Bedrock renders the flat item
