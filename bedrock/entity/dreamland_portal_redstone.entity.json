@@ -7,44 +7,13 @@
         "default": "entity_alphatest"
       },
       "textures": {
-        "frame_0": "textures/entity/dreamland/portal/redstone_0",
-        "frame_1": "textures/entity/dreamland/portal/redstone_1",
-        "frame_2": "textures/entity/dreamland/portal/redstone_2",
-        "frame_3": "textures/entity/dreamland/portal/redstone_3",
-        "frame_4": "textures/entity/dreamland/portal/redstone_4",
-        "frame_5": "textures/entity/dreamland/portal/redstone_5",
-        "frame_6": "textures/entity/dreamland/portal/redstone_6",
-        "frame_7": "textures/entity/dreamland/portal/redstone_7",
-        "frame_8": "textures/entity/dreamland/portal/redstone_8",
-        "frame_9": "textures/entity/dreamland/portal/redstone_9",
-        "frame_10": "textures/entity/dreamland/portal/redstone_10",
-        "frame_11": "textures/entity/dreamland/portal/redstone_11",
-        "frame_12": "textures/entity/dreamland/portal/redstone_12",
-        "frame_13": "textures/entity/dreamland/portal/redstone_13",
-        "frame_14": "textures/entity/dreamland/portal/redstone_14",
-        "frame_15": "textures/entity/dreamland/portal/redstone_15",
-        "frame_16": "textures/entity/dreamland/portal/redstone_16",
-        "frame_17": "textures/entity/dreamland/portal/redstone_17",
-        "frame_18": "textures/entity/dreamland/portal/redstone_18",
-        "frame_19": "textures/entity/dreamland/portal/redstone_19",
-        "frame_20": "textures/entity/dreamland/portal/redstone_20",
-        "frame_21": "textures/entity/dreamland/portal/redstone_21",
-        "frame_22": "textures/entity/dreamland/portal/redstone_22",
-        "frame_23": "textures/entity/dreamland/portal/redstone_23",
-        "frame_24": "textures/entity/dreamland/portal/redstone_24",
-        "frame_25": "textures/entity/dreamland/portal/redstone_25",
-        "frame_26": "textures/entity/dreamland/portal/redstone_26",
-        "frame_27": "textures/entity/dreamland/portal/redstone_27",
-        "frame_28": "textures/entity/dreamland/portal/redstone_28",
-        "frame_29": "textures/entity/dreamland/portal/redstone_29",
-        "frame_30": "textures/entity/dreamland/portal/redstone_30",
-        "frame_31": "textures/entity/dreamland/portal/redstone_31"
+        "default": "textures/entity/dreamland/portal/redstone_0"
       },
       "geometry": {
         "default": "geometry.dreamland.portal"
       },
       "render_controllers": [
-        "controller.render.dreamland.portal_redstone"
+        "controller.render.dreamland.portal_static"
       ]
     }
   }
