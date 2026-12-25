@@ -387,12 +387,58 @@ def patch_json(path: Path, fn):
 
 def patch_java_models():
     # 2D generated models for armor icons
-    for piece in ("helmet", "chestplate", "leggings", "boots", "sword"):
+    for piece in ("helmet", "chestplate", "leggings", "boots"):
         model = {
             "parent": "minecraft:item/generated",
             "textures": {"layer0": f"dreamland:item/frostbound_{piece}"},
         }
         save_json(JAVA / "dreamland" / "models" / "item" / f"frostbound_{piece}.json", model)
+
+    # 3D Aurora Edge sword model (same cubes as the Bedrock geo, in Java model space)
+    def cube3d(frm, to, tex):
+        f = {"uv": [0, 0, 16, 16], "texture": f"#{tex}"}
+        return {
+            "from": frm,
+            "to": to,
+            "faces": {k: dict(f) for k in ("north", "south", "east", "west", "up", "down")},
+        }
+
+    sword_model = {
+        "gui_light": "side",
+        "textures": {
+            "particle": "dreamland:item/frostbound_blade",
+            "blade": "dreamland:item/frostbound_blade",
+            "guard": "dreamland:item/frostbound_guard",
+            "grip": "dreamland:item/frostbound_grip",
+            "gem": "dreamland:item/frostbound_gem",
+        },
+        "elements": [
+            cube3d([7.0, 7.0, 7.5], [9.0, 17.5, 8.5], "blade"),
+            cube3d([4.0, 5.5, 7.0], [12.0, 7.0, 9.0], "guard"),
+            cube3d([7.25, 1.5, 7.25], [8.75, 5.5, 8.75], "grip"),
+            cube3d([6.5, 0.0, 6.5], [9.5, 1.5, 9.5], "gem"),
+        ],
+        "display": {
+            "gui": {"rotation": [0, 0, 45], "translation": [0, 0, 0], "scale": [0.8, 0.8, 0.8]},
+            "ground": {"rotation": [0, 0, 45], "translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5]},
+            "fixed": {"rotation": [0, 180, 45], "translation": [0, 0, 0], "scale": [0.9, 0.9, 0.9]},
+            "head": {"rotation": [0, 180, 45], "translation": [0, 13, 7], "scale": [1, 1, 1]},
+            "thirdperson_righthand": {"rotation": [0, -90, 55], "translation": [0, 4, 0.5], "scale": [0.85, 0.85, 0.85]},
+            "thirdperson_lefthand": {"rotation": [0, 90, -55], "translation": [0, 4, 0.5], "scale": [0.85, 0.85, 0.85]},
+            "firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.13, 3.2, 1.13], "scale": [0.68, 0.68, 0.68]},
+            "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [1.13, 3.2, 1.13], "scale": [0.68, 0.68, 0.68]},
+        },
+    }
+    save_json(JAVA / "dreamland" / "models" / "item" / "frostbound_sword.json", sword_model)
+
+    # Java 1.21.4+ equipment asset: worn custom armor layers (same 64x32 sheets as Bedrock)
+    equippable = {
+        "layers": {
+            "humanoid": [{"texture": "dreamland:frostbound"}],
+            "humanoid_leggings": [{"texture": "dreamland:frostbound"}],
+        }
+    }
+    save_json(JAVA / "dreamland" / "equippable" / "frostbound.json", equippable)
 
     # Wire CMD dispatch into vanilla diamond gear item definitions
     base_models = {
@@ -455,13 +501,8 @@ def patch_bedrock():
         )
         lang.write_text(text, encoding="utf-8")
 
-    # manifest version bump -> 0.3.2
-    def bump_manifest(data):
-        data["header"]["version"] = [0, 3, 2]
-        for mod in data.get("modules", []):
-            mod["version"] = [0, 3, 2]
-
-    patch_json(BED / "manifest.json", bump_manifest)
+    # NOTE: bedrock/manifest.json is managed manually (shared vs DEV forks carry
+    # different identities/versions); do not rewrite it from this generator.
 
     # Geyser mappings
     maps_path = ROOT / "bedrock-mappings.json"
@@ -518,6 +559,8 @@ def main():
     write_armor_attachables()
     save(armor_layer(1), BED / "textures" / "models" / "armor" / "frostbound_layer_1.png")
     save(armor_layer(2), BED / "textures" / "models" / "armor" / "frostbound_layer_2.png")
+    save(armor_layer(1), JAVA / "dreamland" / "textures" / "entity" / "equipment" / "humanoid" / "frostbound.png")
+    save(armor_layer(2), JAVA / "dreamland" / "textures" / "entity" / "equipment" / "humanoid_leggings" / "frostbound.png")
     write_icons()
     patch_java_models()
     patch_bedrock()

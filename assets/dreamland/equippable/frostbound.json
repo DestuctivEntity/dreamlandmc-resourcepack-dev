@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "dreamland:frostbound"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "dreamland:frostbound"
+      }
+    ]
+  }
+}
