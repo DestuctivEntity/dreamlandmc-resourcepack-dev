@@ -47,7 +47,7 @@
         }
       ],
       "textures": [
-        "Array.frames[math.mod(query.life_time * 20, 32)]"
+        "Array.frames[math.mod(math.floor(query.life_time * 20), 32)]"
       ]
     },
     "controller.render.dreamland.portal_iron": {
@@ -96,7 +96,7 @@
         }
       ],
       "textures": [
-        "Array.frames[math.mod(query.life_time * 20, 32)]"
+        "Array.frames[math.mod(math.floor(query.life_time * 20), 32)]"
       ]
     },
     "controller.render.dreamland.portal_diamond": {
@@ -145,7 +145,7 @@
         }
       ],
       "textures": [
-        "Array.frames[math.mod(query.life_time * 20, 32)]"
+        "Array.frames[math.mod(math.floor(query.life_time * 20), 32)]"
       ]
     },
     "controller.render.dreamland.portal_redstone": {
@@ -194,7 +194,7 @@
         }
       ],
       "textures": [
-        "Array.frames[math.mod(query.life_time * 20, 32)]"
+        "Array.frames[math.mod(math.floor(query.life_time * 20), 32)]"
       ]
     },
     "controller.render.dreamland.portal_gold": {
@@ -243,7 +243,7 @@
         }
       ],
       "textures": [
-        "Array.frames[math.mod(query.life_time * 20, 32)]"
+        "Array.frames[math.mod(math.floor(query.life_time * 20), 32)]"
       ]
     }
   }

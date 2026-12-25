@@ -4,7 +4,7 @@
     "description": {
       "identifier": "dreamland:portal_iron",
       "materials": {
-        "default": "entity_emissive_alpha"
+        "default": "entity_alphatest"
       },
       "textures": {
         "frame_0": "textures/entity/dreamland/portal/iron_0",
