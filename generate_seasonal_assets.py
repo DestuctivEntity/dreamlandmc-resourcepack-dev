@@ -302,31 +302,27 @@ def write_mjolnir_geo():
 # Aurora Edge cubes: (origin, size, tile) in Bedrock space; tiles are 32x32 in a 64x64 atlas
 SWORD_TILES = {"blade": (0, 0), "guard": (32, 0), "grip": (0, 32), "gem": (32, 32)}
 SWORD_CUBES = [
-    # blade core + tapered tip
-    ([-0.8, 7.0, -0.35], [1.6, 10.8, 0.7], "blade"),
-    ([-0.5, 17.8, -0.25], [1.0, 1.6, 0.5], "blade"),
-    # serrated ice shards
-    ([-1.9, 9.0, -0.25], [1.1, 0.9, 0.5], "blade"),
-    ([-1.9, 12.0, -0.25], [1.1, 0.9, 0.5], "blade"),
-    ([-1.7, 15.0, -0.25], [0.9, 0.8, 0.5], "blade"),
-    ([0.8, 9.0, -0.25], [1.1, 0.9, 0.5], "blade"),
-    ([0.8, 12.0, -0.25], [1.1, 0.9, 0.5], "blade"),
-    ([0.8, 15.0, -0.25], [0.9, 0.8, 0.5], "blade"),
-    # glowing crystal fuller
-    ([-0.25, 7.6, -0.45], [0.5, 9.4, 0.9], "gem"),
-    # crossguard: center, swept wings, wing gems
-    ([-2.6, 5.2, -0.8], [5.2, 1.4, 1.6], "guard"),
-    ([-5.4, 5.7, -0.6], [2.8, 1.0, 1.2], "guard"),
-    ([2.6, 5.7, -0.6], [2.8, 1.0, 1.2], "guard"),
-    ([-5.7, 6.1, -0.45], [0.9, 1.6, 0.9], "gem"),
-    ([4.8, 6.1, -0.45], [0.9, 1.6, 0.9], "gem"),
-    # wrapped grip segments
-    ([-0.75, 3.4, -0.75], [1.5, 1.8, 1.5], "grip"),
-    ([-0.8, 1.8, -0.8], [1.6, 1.6, 1.6], "grip"),
-    ([-0.7, 0.6, -0.7], [1.4, 1.2, 1.4], "grip"),
-    # pommel crystal + spike
-    ([-1.6, -1.8, -1.6], [3.2, 2.4, 3.2], "gem"),
-    ([-0.7, -3.2, -0.7], [1.4, 1.4, 1.4], "gem"),
+    # blade: three tapering crystal segments ending in an icicle point
+    ([-1.0, 6.6, -0.35], [2.0, 7.0, 0.7], "blade"),
+    ([-0.8, 13.6, -0.32], [1.6, 2.6, 0.64], "blade"),
+    ([-0.55, 16.2, -0.28], [1.1, 1.6, 0.56], "blade"),
+    ([-0.3, 17.8, -0.22], [0.6, 1.4, 0.44], "gem"),
+    # clean frost bevels hugging the blade edges
+    ([-1.55, 8.2, -0.22], [0.55, 4.4, 0.44], "gem"),
+    ([1.0, 8.2, -0.22], [0.55, 4.4, 0.44], "gem"),
+    ([-1.25, 13.2, -0.2], [0.45, 2.6, 0.4], "gem"),
+    ([0.8, 13.2, -0.2], [0.45, 2.6, 0.4], "gem"),
+    # glowing crystal core running up the blade
+    ([-0.22, 6.9, -0.42], [0.44, 9.9, 0.84], "gem"),
+    # crossguard: ice-crystal fork
+    ([-2.0, 5.3, -0.75], [4.0, 1.2, 1.5], "guard"),
+    ([-4.2, 5.9, -0.55], [2.2, 0.9, 1.1], "gem"),
+    ([2.0, 5.9, -0.55], [2.2, 0.9, 1.1], "gem"),
+    # grip + crystal pommel + icicle tail
+    ([-0.7, 3.6, -0.7], [1.4, 1.75, 1.4], "grip"),
+    ([-0.65, 1.9, -0.65], [1.3, 1.7, 1.3], "grip"),
+    ([-1.3, -0.4, -1.3], [2.6, 2.3, 2.6], "gem"),
+    ([-0.45, -1.8, -0.45], [0.9, 1.4, 0.9], "gem"),
 ]
 
 
@@ -766,6 +762,222 @@ def patch_bedrock():
     patch_json(maps_path, add_maps)
 
 
+# ---------------------------------------------------------------------------
+# BetterModel worn 3D armor (Java): players/frostbound_armor.bbmodel
+# ---------------------------------------------------------------------------
+ARMOR_TILES = {"plate": (0, 0), "trim": (32, 0), "fur": (0, 32), "gem": (32, 32)}
+ARMOR_CUBES = {
+    "h_ph_head": [
+        ("helmet_crown", [-4.1, 28.4, -4.1], [4.1, 30.7, 4.1], "plate"),
+        ("helmet_back", [-4.05, 23.2, 3.35], [4.05, 28.4, 4.2], "plate"),
+        ("helmet_side_r", [3.72, 23.2, -3.4], [4.2, 28.4, 3.4], "plate"),
+        ("helmet_side_l", [-4.2, 23.2, -3.4], [-3.72, 28.4, 3.4], "plate"),
+        ("helmet_brow", [-4.2, 25.8, -4.25], [4.2, 26.75, -3.5], "trim"),
+        ("helmet_cheek_r", [3.0, 22.75, -4.15], [4.2, 25.8, -3.4], "plate"),
+        ("helmet_cheek_l", [-4.2, 22.75, -4.15], [-3.0, 25.8, -3.4], "plate"),
+        ("helmet_crest", [-0.6, 30.4, -3.0], [0.6, 33.6, 1.4], "gem"),
+        ("helmet_horn_r", [2.5, 30.5, -0.9], [3.5, 32.9, 0.1], "gem"),
+        ("helmet_horn_l", [-3.5, 30.5, -0.9], [-2.5, 32.9, 0.1], "gem"),
+    ],
+    "pc_chest": [
+        ("chest_front", [-4.08, 13.2, -2.28], [4.08, 21.6, -1.72], "plate"),
+        ("chest_back", [-4.08, 13.2, 1.72], [4.08, 21.6, 2.28], "plate"),
+        ("chest_side_r", [3.72, 14.2, -1.72], [4.18, 21.0, 1.72], "plate"),
+        ("chest_side_l", [-4.18, 14.2, -1.72], [-3.72, 21.0, 1.72], "plate"),
+        ("chest_collar", [-4.3, 21.0, -2.35], [4.3, 22.5, 2.35], "fur"),
+        ("chest_belt", [-4.14, 12.3, -2.3], [4.14, 13.5, 2.3], "trim"),
+        ("chest_emblem", [-1.0, 15.8, -2.42], [1.0, 18.9, -2.22], "gem"),
+    ],
+    "pw_waist": [
+        ("waist_buckle", [-0.95, 12.25, -2.42], [0.95, 13.55, -2.28], "gem"),
+    ],
+    "pra_right_arm": [
+        ("pauldron_r", [3.55, 20.2, -2.2], [7.95, 23.0, 2.2], "plate"),
+        ("pauldron_trim_r", [7.75, 19.5, -1.95], [8.25, 21.3, 1.95], "trim"),
+        ("pauldron_spike_r", [6.5, 23.0, -0.8], [7.5, 25.6, 0.2], "gem"),
+    ],
+    "pla_left_arm": [
+        ("pauldron_l", [-7.95, 20.2, -2.2], [-3.55, 23.0, 2.2], "plate"),
+        ("pauldron_trim_l", [-8.25, 19.5, -1.95], [-7.75, 21.3, 1.95], "trim"),
+        ("pauldron_spike_l", [-7.5, 23.0, -0.8], [-6.5, 25.6, 0.2], "gem"),
+    ],
+    "prfa_right_forearm": [
+        ("bracer_r", [3.72, 12.4, -2.05], [7.62, 14.5, 2.05], "plate"),
+        ("cuff_r", [3.65, 11.5, -2.12], [7.7, 12.4, 2.12], "trim"),
+    ],
+    "plfa_left_forearm": [
+        ("bracer_l", [-7.62, 12.4, -2.05], [-3.72, 14.5, 2.05], "plate"),
+        ("cuff_l", [-7.7, 11.5, -2.12], [-3.65, 12.4, 2.12], "trim"),
+    ],
+    "prl_right_leg": [
+        ("tasset_r", [-0.15, 7.6, -2.15], [3.95, 11.1, 2.15], "plate"),
+        ("knee_trim_r", [-0.1, 6.3, -2.2], [3.9, 7.65, 2.2], "trim"),
+    ],
+    "pll_left_leg": [
+        ("tasset_l", [-3.95, 7.6, -2.15], [0.15, 11.1, 2.15], "plate"),
+        ("knee_trim_l", [-3.9, 6.3, -2.2], [0.1, 7.65, 2.2], "trim"),
+    ],
+    "prfl_right_foreleg": [
+        ("boot_r", [-0.08, 0.05, -2.12], [3.82, 5.4, 2.12], "plate"),
+        ("boot_fur_r", [-0.12, 5.0, -2.18], [3.86, 6.05, 2.18], "fur"),
+        ("toe_r", [0.0, 0.0, -2.3], [3.75, 1.5, -2.0], "trim"),
+    ],
+    "plfl_left_foreleg": [
+        ("boot_l", [-3.82, 0.05, -2.12], [0.08, 5.4, 2.12], "plate"),
+        ("boot_fur_l", [-3.86, 5.0, -2.18], [0.12, 6.05, 2.18], "fur"),
+        ("toe_l", [-3.75, 0.0, -2.3], [0.0, 1.5, -2.0], "trim"),
+    ],
+}
+
+
+def armor_model_atlas() -> Image.Image:
+    """64x64 BetterModel armor palette: plate (0,0), trim (32,0), fur (0,32), gem (32,32)."""
+    im = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+
+    # plate tile
+    for y in range(32):
+        t = y / 31.0
+        c = tuple(int(FROST_RAMP[4][i] * (1 - t) + FROST_RAMP[1][i] * t) for i in range(3))
+        d.line((0, y, 31, y), fill=(c[0], c[1], c[2], 255))
+    d.rectangle((0, 0, 31, 31), outline=FROST_RAMP[0])
+    d.line((1, 1, 30, 1), fill=FROST_RAMP[7])
+    d.line((1, 2, 1, 30), fill=FROST_RAMP[6])
+    d.line((2, 30, 30, 30), fill=FROST_RAMP[0])
+    for x, y in ((4, 4), (27, 4), (4, 27), (27, 27)):
+        d.point((x, y), fill=FROST_RAMP[9])
+        d.point((x + 1, y), fill=FROST_RAMP[5])
+    stamp = ImageDraw.Draw(im)
+    snowflake(stamp, 16, 16, 6, col=FROST_RAMP[8], thick=1)
+    d.line((8, 23, 23, 23), fill=FROST_RAMP[6])
+
+    # trim tile (x 32..63, y 0..31)
+    for y in range(32):
+        t = y / 31.0
+        c = tuple(int(255 * (1 - t) + STEEL[2] * t) for i in range(3))
+        d.line((32, y, 63, y), fill=(c[0], c[1], c[2], 255))
+    d.line((32, 0, 63, 0), fill=(255, 255, 255, 255))
+    d.line((32, 31, 63, 31), fill=STEEL_D)
+    for x in range(35, 62, 6):
+        d.line((x, 6, x + 2, 6), fill=(255, 255, 255, 255))
+        d.line((x, 25, x + 2, 25), fill=STEEL_D)
+    d.line((32, 16, 63, 16), fill=L)
+
+    # fur tile (x 0..31, y 32..63)
+    d.rectangle((0, 32, 31, 63), fill=(223, 246, 255, 255))
+    for y in range(34, 63, 5):
+        for x in range(0, 32, 4):
+            d.line((x, y, x + 2, y + 1), fill=(255, 255, 255, 255))
+            d.line((x + 1, y + 2, x + 3, y + 2), fill=(183, 226, 247, 255))
+
+    # gem tile (x 32..63, y 32..63)
+    d.rectangle((32, 32, 63, 63), fill=M)
+    d.polygon([(48, 33), (60, 48), (48, 63), (36, 48)], fill=GEM, outline=OUT)
+    d.polygon([(48, 36), (56, 48), (48, 60), (40, 48)], fill=L)
+    d.polygon([(48, 39), (53, 48), (48, 57), (43, 48)], fill=H)
+    d.polygon([(48, 42), (50, 48), (48, 54), (46, 48)], fill=(255, 255, 255, 255))
+    d.line((48, 33, 48, 63), fill=W)
+    d.line((36, 48, 60, 48), fill=W)
+    return im
+
+
+def write_bettermodel_armor():
+    import base64
+    import io
+    import uuid as uuidlib
+    players_dir = ROOT.parents[1] / "plugins" / "BetterModel" / "players"
+    template_path = players_dir / "steve.bbmodel"
+    if not template_path.is_file():
+        print("BetterModel steve.bbmodel missing; skipping armor model")
+        return
+    template = json.loads(template_path.read_text(encoding="utf-8-sig"))
+    atlas = armor_model_atlas()
+    buf = io.BytesIO()
+    atlas.save(buf, format="PNG")
+    source = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+
+    elements = []
+    by_group = {}
+    for group_name, cubes in ARMOR_CUBES.items():
+        ids = by_group.setdefault(group_name, [])
+        for name, frm, to, tile in cubes:
+            uid = str(uuidlib.uuid4())
+            ids.append(uid)
+            tx, ty = ARMOR_TILES[tile]
+            uv = [tx, ty, tx + 32, ty + 32]
+            faces = {face: {"uv": list(uv), "texture": 0}
+                     for face in ("north", "east", "south", "west", "up", "down")}
+            elements.append({
+                "name": name,
+                "box_uv": False,
+                "render_order": "default",
+                "locked": False,
+                "allow_mirror_modeling": True,
+                "from": frm,
+                "to": to,
+                "autouv": 0,
+                "color": 0,
+                "origin": [0, 0, 0],
+                "uv_offset": [tx, ty],
+                "faces": faces,
+                "type": "cube",
+                "uuid": uid,
+            })
+
+    groups = template.get("groups", [])
+    group_by_uuid = {g["uuid"]: g["name"] for g in groups}
+
+    def rebuild(nodes):
+        out = []
+        for node in nodes:
+            if not isinstance(node, dict):
+                continue  # drop old element refs
+            new_node = {"uuid": node["uuid"], "isOpen": node.get("isOpen", True), "children": []}
+            name = group_by_uuid.get(node["uuid"], "")
+            child_nodes = rebuild(node.get("children", []))
+            new_node["children"] = by_group.get(name, []) + child_nodes
+            out.append(new_node)
+        return out
+
+    model = dict(template)
+    model["name"] = "frostbound_armor"
+    model["model_identifier"] = ""
+    model["elements"] = elements
+    model["outliner"] = rebuild(template.get("outliner", []))
+    model["textures"] = [{
+        "name": "frostbound_armor.png",
+        "path": "",
+        "folder": "",
+        "namespace": "",
+        "id": "0",
+        "group": "",
+        "width": 64,
+        "height": 64,
+        "uv_width": 64,
+        "uv_height": 64,
+        "particle": False,
+        "use_as_default": False,
+        "layers_enabled": False,
+        "sync_to_project": "",
+        "render_mode": "default",
+        "render_sides": "auto",
+        "pbr_channel": "color",
+        "frame_time": 1,
+        "frame_order_type": "loop",
+        "frame_order": "",
+        "frame_interpolate": False,
+        "visible": True,
+        "internal": True,
+        "saved": False,
+        "uuid": str(uuidlib.uuid4()),
+        "source": source,
+    }]
+    model["animations"] = []
+    out_path = players_dir / "frostbound_armor.bbmodel"
+    out_path.write_text(json.dumps(model, indent=1), encoding="utf-8")
+    print(f"Wrote {out_path}")
+
+
 def main():
     mjolnir_atlas()
     sword_atlas()
@@ -782,6 +994,7 @@ def main():
     write_icons()
     patch_java_models()
     patch_bedrock()
+    write_bettermodel_armor()
     print("Seasonal assets generated.")
 
 
