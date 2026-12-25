@@ -1,0 +1,243 @@
+{
+  "sources": [
+    {
+      "type": "minecraft:directory",
+      "prefix": "block/",
+      "source": "block"
+    },
+    {
+      "type": "minecraft:directory",
+      "prefix": "item/",
+      "source": "item"
+    },
+    {
+      "type": "minecraft:directory",
+      "prefix": "entity/conduit/",
+      "source": "entity/conduit"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:entity/bell/bell_body"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:entity/decorated_pot/decorated_pot_side"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "minecraft:entity/enchanting_table_book"
+    },
+    {
+      "type": "minecraft:paletted_permutations",
+      "palette_key": "minecraft:trims/color_palettes/trim_palette",
+      "permutations": {
+        "amethyst": "minecraft:trims/color_palettes/amethyst",
+        "copper": "minecraft:trims/color_palettes/copper",
+        "copper_darker": "minecraft:trims/color_palettes/copper_darker",
+        "diamond": "minecraft:trims/color_palettes/diamond",
+        "diamond_darker": "minecraft:trims/color_palettes/diamond_darker",
+        "emerald": "minecraft:trims/color_palettes/emerald",
+        "gold": "minecraft:trims/color_palettes/gold",
+        "gold_darker": "minecraft:trims/color_palettes/gold_darker",
+        "iron": "minecraft:trims/color_palettes/iron",
+        "iron_darker": "minecraft:trims/color_palettes/iron_darker",
+        "lapis": "minecraft:trims/color_palettes/lapis",
+        "netherite": "minecraft:trims/color_palettes/netherite",
+        "netherite_darker": "minecraft:trims/color_palettes/netherite_darker",
+        "quartz": "minecraft:trims/color_palettes/quartz",
+        "redstone": "minecraft:trims/color_palettes/redstone",
+        "resin": "minecraft:trims/color_palettes/resin"
+      },
+      "textures": [
+        "minecraft:trims/items/helmet_trim",
+        "minecraft:trims/items/chestplate_trim",
+        "minecraft:trims/items/leggings_trim",
+        "minecraft:trims/items/boots_trim"
+      ]
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:0b94b6fc-7ff1-4c57-b3fd-bdf1feee4d36"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:111750a2-5aa1-409c-bfe4-4147b41a20c5"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:1c2336fb-59ab-4e87-b155-eb535b413303"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:1c255a7f-d4a8-4c1c-9938-86cfaf575c7d"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:2c3a7d47-6cf8-4bf5-a265-6c9689075fa1"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:3329b33c-f5b8-4f44-a774-2ceb9f6bd0b0"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:37e0c1ff-97e0-41e2-ba88-0795df180ccd"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:3f8672e8-61fb-44c8-aa8b-03d900c23d2d"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:445fbcfd-8d78-48b8-b146-9be2d0c31132"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:47615a18-086d-402f-9afc-8c0d4d5ea151"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:47ebd85a-3b2a-49bb-9119-c0b2e4f7c995"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:49f36bd4-32f3-4dc8-b7ad-82e59ed17bf1"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:566c81f6-0e3a-4d3f-bb47-f56f6b9d33a3"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:5696044b-59c7-4678-a330-3cf29ee2eb4a"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:5a714eb6-779b-4746-b56d-7160fe25b3c7"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:5aa4949b-43ea-4489-8140-db7cfdd6c984"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:771d691e-6aec-4956-83d3-a5afe9d56f6d"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:794b0289-8749-423a-852b-e0561b4d201c"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:7c8444dc-ffd7-47f3-95dc-48bb60d4e5e1"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:826a96cb-7024-43a4-bc59-e272bc4ffbb6"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:85613974-4698-40a9-bc65-ac58c9c382be"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:87badaa0-f29e-4030-8e13-e80df99b9f3c"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:8cd9b0a1-8a23-43d8-ad67-9da60ca11915"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:936550b9-f397-4c1e-96a6-e4856fadbb52"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:93678d77-5e30-4620-b48d-8351b32f4039"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:9558de4c-498b-4359-b9b7-bacd2d632ef3"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:955a6468-4535-4cfa-b73c-4a0f4751432c"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:957a9364-c34e-44be-9aee-c63ba44301da"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:9c8244b9-c4cb-4be7-8632-e32a75ac9510"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:aef17b08-d578-425c-a0b2-0b2bd4eee1ae"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:b8414d88-f2f8-4f01-a281-0780929e1323"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:b892e6f0-fd7f-4a44-8ec7-b0b1af4f03ed"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:bb965bd0-bc77-494c-9213-f5918fd9436a"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:beaad8ad-1105-49b2-ac17-56883f18fc37"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:c6c76510-0837-423b-8090-53a9b69ba200"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:c8d2de66-e457-49c1-967e-1108f3f29944"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:ca3b391b-56bc-490c-8681-84da8c1cd872"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:cf58a230-1ce6-4049-99bc-3fb47ec84757"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:d01db249-6009-4005-a034-f8aaa5660caf"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:d1321f8a-766d-4c9e-a1af-c7d502931b5f"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:d2751ca3-9c0b-418b-af7b-405c5cc6b432"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:df77645a-a7c1-4d99-a624-ab6d7995274c"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:f52efe3d-3e2a-4f8a-a04f-5e9ea6e42cd5"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:faa8d6ad-9e8b-4429-92d2-c3b45d25dfbf"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:ff3732ca-697f-4ced-a227-d332e919d2a5"
+    },
+    {
+      "type": "minecraft:single",
+      "resource": "nexo:ffa6a546-217b-4039-8f54-d68fbea6d6fc"
+    }
+  ]
+}
