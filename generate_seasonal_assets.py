@@ -394,31 +394,34 @@ ARMOR_ATTACHABLES = {
 }
 
 
+BEDROCK_ARMOR = {
+    "frostbound_helmet": ("head", "helmet", "v.helmet_layer_visible = 0.0;", "frostbound_layer_1"),
+    "frostbound_chestplate": ("chest", "chestplate", "v.chest_layer_visible = 0.0;", "frostbound_layer_1"),
+    "frostbound_leggings": ("legs", "leggings", "v.leg_layer_visible = 0.0;", "frostbound_layer_2"),
+    "frostbound_boots": ("feet", "boots", "v.boot_layer_visible = 0.0;", "frostbound_layer_1"),
+}
+
+
 def write_armor_attachables():
-    for ident, (layer, geo, parent_setup, tex) in ARMOR_ATTACHABLES.items():
+    """Bedrock 1.21.50+ custom armor attachables (current Geyser example schema)."""
+    for ident, (slot, geo_slot, parent_setup, tex) in BEDROCK_ARMOR.items():
         data = {
-            "format_version": "1.8.0",
+            "format_version": "1.21.50",
             "minecraft:attachable": {
                 "description": {
                     "identifier": f"dreamland:{ident}",
                     "materials": {"default": "armor", "enchanted": "armor_enchanted"},
                     "textures": {
-                        "default": f"textures/models/armor/{tex}",
+                        "default": f"textures/equipment/{tex}",
                         "enchanted": "textures/misc/enchanted_actor_glint",
-                        "baby": f"textures/models/armor/{tex}",
                     },
                     "geometry": {
-                        "default": geo,
-                        "baby": geo.replace("geometry.humanoid.armor",
-                                            "geometry.humanoid.baby.armor"),
+                        "default": f"geometry.player.armor.{geo_slot}",
                     },
                     "scripts": {
                         "parent_setup": parent_setup,
-                        "pre_animation": [
-                            "v.use_baby_geo = q.is_baby && c.owning_entity->v.use_dedicated_baby_armor;"
-                        ],
                     },
-                    "render_controllers": ["controller.render.armor.v2"],
+                    "render_controllers": ["controller.render.armor"],
                 }
             },
         }
@@ -691,16 +694,16 @@ def patch_bedrock():
     def add_maps(data):
         items = data.setdefault("items", {})
         armor = [
-            ("diamond_helmet", 2001, "dreamland:frostbound_helmet", "Frostbound Crown", 3,
+            ("diamond_helmet", "head", 2001, "dreamland:frostbound_helmet", "Frostbound Crown", 3,
              "itemGroup.name.helmet"),
-            ("diamond_chestplate", 2002, "dreamland:frostbound_chestplate", "Frostbound Mantle", 8,
+            ("diamond_chestplate", "chest", 2002, "dreamland:frostbound_chestplate", "Frostbound Mantle", 8,
              "itemGroup.name.chestplate"),
-            ("diamond_leggings", 2003, "dreamland:frostbound_leggings", "Frostbound Legwraps", 6,
+            ("diamond_leggings", "legs", 2003, "dreamland:frostbound_leggings", "Frostbound Legwraps", 6,
              "itemGroup.name.leggings"),
-            ("diamond_boots", 2004, "dreamland:frostbound_boots", "Frostbound Treads", 3,
+            ("diamond_boots", "feet", 2004, "dreamland:frostbound_boots", "Frostbound Treads", 3,
              "itemGroup.name.boots"),
         ]
-        for java_item, cmd, ident, name, prot, group in armor:
+        for java_item, slot, cmd, ident, name, prot, group in armor:
             entry = {
                 "type": "legacy",
                 "custom_model_data": cmd,
@@ -711,6 +714,10 @@ def patch_bedrock():
                     "protection_value": prot,
                     "creative_category": "equipment",
                     "creative_group": group,
+                },
+                "components": {
+                    "minecraft:equippable": {"slot": slot},
+                    "minecraft:max_stack_size": 1,
                 },
             }
             items.pop(java_item, None)
@@ -1155,6 +1162,130 @@ def armor_layer_v2(seed: int, template_name: str) -> Image.Image:
     return out
 
 
+def armor_layer_v3(seed: int, template_name: str) -> Image.Image:
+    """Java/Bedrock worn armor sheet v3: brighter frost ramp, plate bands, trim,
+    visor eyes, snowflake emblem, rune, leg stars."""
+    from PIL import ImageFilter
+    template = TEMPLATE_DIR / template_name
+    if not template.is_file():
+        return armor_layer_v2(seed, template_name)
+    src = Image.open(template).convert("RGBA")
+    w, h = src.size
+    sp = src.load()
+    mask = Image.new("L", (w, h), 0)
+    mp = mask.load()
+    for y in range(h):
+        for x in range(w):
+            if sp[x, y][3] > 0:
+                mp[x, y] = 255
+    closed = mask.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
+    cp = closed.load()
+
+    lum_grid = {}
+    lums = []
+    for y in range(h):
+        for x in range(w):
+            if sp[x, y][3] > 0:
+                r, g, b, _ = sp[x, y]
+                l = 0.299 * r + 0.587 * g + 0.114 * b
+                lum_grid[(x, y)] = l
+                lums.append(l)
+    lo, hi = min(lums), max(lums)
+
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    op = out.load()
+    for y in range(h):
+        for x in range(w):
+            if cp[x, y] == 0:
+                continue
+            if (x, y) in lum_grid:
+                t = (lum_grid[(x, y)] - lo) / (hi - lo) if hi > lo else 0.3
+            else:
+                near = [lum_grid[(x + dx, y + dy)] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
+                        if (x + dx, y + dy) in lum_grid]
+                t = ((sum(near) / len(near) - lo) / (hi - lo)) if near and hi > lo else 0.35
+            # brighter, more contrasty frost ramp
+            t2 = min(1.0, 0.16 + 0.98 * t)
+            idx = min(len(FROST_RAMP) - 1, int(round(t2 * (len(FROST_RAMP) - 1))))
+            r, g, b = FROST_RAMP[idx]
+            if y > 0 and cp[x, y - 1] == 0:
+                r, g, b = FROST_RAMP[9]
+            elif y + 1 < h and cp[x, y + 1] == 0:
+                r, g, b = FROST_RAMP[1]
+            elif x > 0 and cp[x - 1, y] == 0:
+                r, g, b = FROST_RAMP[min(9, idx + 2)]
+            elif x + 1 < w and cp[x + 1, y] == 0:
+                r, g, b = FROST_RAMP[max(0, idx - 2)]
+            if t > 0.5 and ((x * 7 + y * 13 + seed) % 23 == 0):
+                r, g, b = (255, 255, 255)
+            op[x, y] = (r, g, b, 255)
+
+    def paint(x, y, col):
+        if 0 <= x < w and 0 <= y < h and cp[x, y]:
+            op[x, y] = col
+
+    def line(x1, y1, x2, y2, col):
+        if x1 == x2:
+            for y in range(min(y1, y2), max(y1, y2) + 1):
+                paint(x1, y, col)
+        else:
+            for x in range(min(x1, x2), max(x1, x2) + 1):
+                paint(x, y1, col)
+
+    def stamp_star(cx, cy, r):
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+            for k in range(1, r + 1):
+                if dx and dy and k > max(1, r - 1):
+                    continue
+                paint(cx + dx * k, cy + dy * k, FROST_RAMP[9])
+        paint(cx, cy, FROST_RAMP[8])
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            paint(cx + dx, cy + dy, FROST_RAMP[7])
+
+    if template_name == "armor.png":
+        # helmet crown snowflake
+        stamp_star(11, 3, 2)
+        # helmet band: bright bottom brim + brow + visor eyes
+        line(0, 14, 31, 14, FROST_RAMP[8])
+        line(0, 13, 31, 13, FROST_RAMP[5])
+        for x in range(8, 16):
+            paint(x, 9, FROST_RAMP[8])
+        for y in range(10, 14):
+            for x in range(8, 16):
+                paint(x, y, (10, 22, 42, 255))
+        for ey in (11, 12):
+            paint(10, ey, GEM); paint(11, ey, W)
+            paint(13, ey, GEM); paint(14, ey, W)
+        paint(8, 10, FROST_RAMP[7]); paint(15, 10, FROST_RAMP[7])
+        # chest front: emblem + belt trim + edge seams
+        stamp_star(23, 23, 2); stamp_star(23, 24, 1)
+        line(20, 27, 27, 27, FROST_RAMP[8])
+        line(20, 28, 27, 28, FROST_RAMP[6])
+        line(20, 17, 27, 17, FROST_RAMP[8])
+        # back rune + belt
+        for y in range(22, 28):
+            paint(35, y, FROST_RAMP[9] if y % 2 == 0 else FROST_RAMP[6])
+        line(32, 28, 39, 28, FROST_RAMP[8])
+        # shoulder / arm trim bands
+        line(40, 21, 55, 21, FROST_RAMP[8])
+        line(40, 29, 55, 29, FROST_RAMP[6])
+        for x in (43, 47, 51):
+            for y in range(23, 28, 2):
+                paint(x, y, FROST_RAMP[8])
+        # boot cuffs
+        for x in list(range(0, 4)) + list(range(8, 12)):
+            paint(x, 26, FROST_RAMP[9]); paint(x, 27, FROST_RAMP[7])
+        line(0, 30, 15, 30, FROST_RAMP[8])
+    else:
+        for cx in (5, 21):
+            stamp_star(cx, 23, 2)
+        line(0, 30, 39, 30, FROST_RAMP[8])
+        line(0, 22, 39, 22, FROST_RAMP[6])
+        for x in (3, 15, 23, 35):
+            line(x, 24, x, 29, FROST_RAMP[8])
+    return out
+
+
 def long_sword_sprite() -> Image.Image:
     """Longer flat pixel-art icicle crystal sword sprite (64x64), rotated 45 deg."""
     w, h = 26, 64
@@ -1253,10 +1384,14 @@ def main():
     write_mjolnir_geo()
     write_item_attachables()
     write_armor_attachables()
-    layer1 = armor_layer_v2(1, "armor.png")
-    layer2 = armor_layer_v2(2, "leggings.png")
-    save(layer1, BED / "textures" / "models" / "armor" / "frostbound_layer_1.png")
-    save(layer2, BED / "textures" / "models" / "armor" / "frostbound_layer_2.png")
+    layer1 = armor_layer_v3(1, "armor.png")
+    layer2 = armor_layer_v3(2, "leggings.png")
+    save(layer1, BED / "textures" / "equipment" / "frostbound_layer_1.png")
+    save(layer2, BED / "textures" / "equipment" / "frostbound_layer_2.png")
+    for stale in (BED / "textures" / "models" / "armor" / "frostbound_layer_1.png",
+                  BED / "textures" / "models" / "armor" / "frostbound_layer_2.png"):
+        if stale.exists():
+            stale.unlink()
     save(layer1, JAVA / "dreamland" / "textures" / "entity" / "equipment" / "humanoid" / "frostbound.png")
     save(layer2, JAVA / "dreamland" / "textures" / "entity" / "equipment" / "humanoid_leggings" / "frostbound.png")
     write_icons()
