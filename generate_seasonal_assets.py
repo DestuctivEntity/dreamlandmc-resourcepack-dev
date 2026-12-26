@@ -1286,7 +1286,8 @@ def armor_layer_v3(seed: int, template_name: str) -> Image.Image:
             paint(x, 26, FROST_RAMP[9]); paint(x, 27, FROST_RAMP[7])
         line(0, 30, 15, 30, FROST_RAMP[8])
         # helmet face window: fully open so the whole face shows (no visor)
-        for y in range(10, 15):
+        # (also clear the bottom row to remove a stray 4-pixel chin strip at x=8..11)
+        for y in range(10, 16):
             for x in range(8, 16):
                 op[x, y] = (0, 0, 0, 0)
     else:
