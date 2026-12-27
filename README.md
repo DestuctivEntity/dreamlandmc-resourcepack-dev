@@ -27,7 +27,8 @@ changes the live pack.
      Wild Boss Spawn Egg, Frostbound armor set + Aurora Edge.
    - DreamLand logo banner font (`dreamland:banner`, used by `DreamLandTab`).
    - Phantom eyes overlay, Infected luck icon, custom `en_us` names.
-   - Spawn ambient music (`dreamland.music.spawn1`-`spawn7`, 8 Bit Universe tracks):
+   - Spawn ambient music (`dreamland.music.spawn1`-`spawn7`, 8 Bit Universe tracks, Ogg Vorbis
+     stereo 44.1 kHz re-encoded at quality 1 / ~75 kbps on 2026-12-27 to shrink the pack):
      1. Smells Like Teen Spirit (293s), 2. Chop Suey (206s), 3. Say Something (224s),
      4. Counting Stars (256s), 5. XO Tour Llif3 (188s), 6. Evil Morty's Theme (147s),
      7. Pumped Up Kicks (233s).
