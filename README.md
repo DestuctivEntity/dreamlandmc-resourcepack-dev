@@ -25,7 +25,7 @@ music) and is published separately on GitHub Pages so DEV never changes the live
      Wild Boss Spawn Egg, Frostbound armor set + Aurora Edge.
    - DreamLand logo banner font (`dreamland:banner`, used by `DreamLandTab`).
    - Phantom eyes overlay, Infected luck icon, custom `en_us` names.
-   - Spawn ambient music (`dreamland.music.spawn1`-`spawn3`).
+   - Spawn ambient music (`dreamland.music.spawn1`-`spawn9`).
    - Five animated Spawn portal textures (`dreamland:portal_emerald`, `iron`, `diamond`,
      `redstone`, `gold`), palette-swapped from the vanilla nether portal to match their block
      frames.

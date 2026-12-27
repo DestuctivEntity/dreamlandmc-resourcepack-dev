@@ -31,5 +31,71 @@
         "pitch": 1.0
       }
     ]
+  },
+  "dreamland.music.spawn4": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dreamland:music/spawn_music_4",
+        "stream": true,
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "dreamland.music.spawn5": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dreamland:music/spawn_music_5",
+        "stream": true,
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "dreamland.music.spawn6": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dreamland:music/spawn_music_6",
+        "stream": true,
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "dreamland.music.spawn7": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dreamland:music/spawn_music_7",
+        "stream": true,
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "dreamland.music.spawn8": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dreamland:music/spawn_music_8",
+        "stream": true,
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
+  },
+  "dreamland.music.spawn9": {
+    "category": "music",
+    "sounds": [
+      {
+        "name": "dreamland:music/spawn_music_9",
+        "stream": true,
+        "volume": 1.0,
+        "pitch": 1.0
+      }
+    ]
   }
 }
