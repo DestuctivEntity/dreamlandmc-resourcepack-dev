@@ -2,12 +2,12 @@
   "format_version": 2,
   "header": {
     "name": "DreamLand Textures (DEV)",
-    "description": "DreamLand Textures DEV 32x (Prime's HD base + Visible Ores) with DreamLand custom items, creatures, colored portals and Spawn music.",
+    "description": "DreamLand Textures DEV (Visible Ores 32x + DreamLand custom items, creatures, colored portals and 7-track Spawn music).",
     "uuid": "b3950ae9-58dd-4072-a1f7-2abf6b104ad4",
     "version": [
       0,
       4,
-      12
+      13
     ],
     "min_engine_version": [
       1,
@@ -22,7 +22,7 @@
       "version": [
         0,
         4,
-        12
+        13
       ]
     }
   ]
